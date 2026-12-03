@@ -3,6 +3,7 @@
 Las fechas se leen y se muestran en TIME_ZONE (hora de Chile), igual que en las pantallas.
 """
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
@@ -124,6 +125,13 @@ class ReservaGestionSerializer(GuardarModelSerializer):
                 attrs['usuario'] = actor
         elif self.instance is None and 'usuario' not in attrs:
             raise serializers.ValidationError({'usuario': 'Indica el titular de la reserva.'})
+        anterior = self.instance.inicio if self.instance else None
+        try:
+            Reserva.validar_periodo_solicitado(
+                attrs.get('inicio', anterior), attrs.get('fin', getattr(self.instance, 'fin', None)), anterior,
+            )
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.message_dict) from error
         return attrs
 
 
