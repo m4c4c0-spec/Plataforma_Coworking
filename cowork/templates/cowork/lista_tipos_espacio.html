@@ -1,0 +1,38 @@
+{% extends "cowork/listado_base.html" %}
+{% block gestion_title %}Listado de tipos de espacio{% endblock %}
+{% block listado %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2">Listado de tipos de espacio</h1>
+    <a class="btn btn-primary" href="{% url 'crear_tipo_espacio' %}">Agregar tipo de espacio</a>
+</div>
+<section class="content-panel table-responsive">
+    <table id="tabla-tipos-espacio" class="table table-striped align-middle w-100 tabla-listado">
+        <thead>
+            <tr>
+                <th scope="col">Id</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Descripción</th>
+                <th scope="col">Espacios</th>
+                <th scope="col">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for tipo in object_list %}
+            <tr>
+                <td>{{ tipo.pk }}</td>
+                <td>{{ tipo.nombre }}</td>
+                <td>{{ tipo.descripcion|default:"—"|truncatechars:90 }}</td>
+                <td>{{ tipo.total_espacios }}</td>
+                <td>
+                    <div class="d-flex flex-wrap gap-1">
+                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'actualizar_tipo_espacio' tipo.pk %}">Editar</a>
+                        <a class="btn btn-sm btn-outline-primary" href="{% url 'detalle_tipo_espacio' tipo.pk %}">Ver detalle</a>
+                        <a class="btn btn-sm btn-danger" href="{% url 'eliminar_tipo_espacio' tipo.pk %}">Eliminar</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

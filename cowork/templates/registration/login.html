@@ -4,13 +4,16 @@
 <main id="contenido" class="container py-5">
     <div class="row justify-content-center"><section class="col-md-6 col-lg-4 content-panel">
         <h1 class="h3 mb-4">Ingresar a la plataforma</h1>
-        <form method="post">
+        {% for message in messages %}<p class="alert alert-success" role="alert">{{ message }}</p>{% endfor %}
+        <form method="post" action="{% url 'login' %}">
             {% csrf_token %}
             {{ form.as_p }}
             {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
             <button class="btn btn-primary" type="submit">Ingresar</button>
             <a class="btn btn-outline-secondary" href="{% url 'inicio' %}">Volver</a>
         </form>
+        <p class="mt-3 mb-1"><a href="{% url 'password_reset' %}">¿Olvidaste tu contraseña?</a></p>
+        <p class="mb-0"><a href="{% url 'registro' %}">Crear una cuenta</a></p>
     </section></div>
 </main>
 {% endblock %}

@@ -1,0 +1,11 @@
+{% extends "cowork/base.html" %}
+{% block title %}Registro | Plataforma Coworking{% endblock %}
+{% block content %}
+<main id="contenido" class="container py-5">
+    <div class="row justify-content-center"><section class="col-md-8 col-lg-6 content-panel">
+        <h1 class="h3 mb-4">Crear una cuenta</h1>
+        {% if form.errors %}<p class="alert alert-danger" role="alert">Registro incorrecto. Inténtalo nuevamente.</p>{% endif %}
+        {% include "registration/_formulario_registro.html" with mostrar_ayuda=True %}
+    </section></div>
+</main>
+{% endblock %}

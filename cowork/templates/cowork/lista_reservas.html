@@ -1,0 +1,97 @@
+{% extends "cowork/gestion_base.html" %}
+{% load static %}
+{% block title %}Listado de reservas | Plataforma Coworking{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'cowork/vendor/datatables/css/dataTables.dataTables.min.css' %}">
+<link rel="stylesheet" href="{% static 'cowork/vendor/datatables/css/dataTables.bootstrap5.min.css' %}">
+{% endblock %}
+{% block content %}
+<main id="contenido" class="container-xl page-shell py-4 py-lg-5">
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}" role="alert">{{ message }}</div>
+    {% endfor %}
+    {% include "cowork/_menu_crud.html" %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2">Listado de reservas</h1>
+        <span class="text-muted">{{ object_list|length }} reserva{{ object_list|length|pluralize:"n" }}</span>
+        <a class="btn btn-primary" href="{% url 'crear_reserva' %}">Agregar reserva</a>
+    </div>
+    <section class="content-panel mb-3">
+        <div class="row g-2 align-items-end" id="filtro-fechas">
+            <div class="col-auto">
+                <label class="form-label mb-0 fw-semibold" for="filtro-desde">Reservada desde</label>
+                <input class="form-control" type="date" id="filtro-desde" name="desde">
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0 fw-semibold" for="filtro-hasta">Reservada hasta</label>
+                <input class="form-control" type="date" id="filtro-hasta" name="hasta">
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary" type="button" id="buscar-filtro-fechas">Buscar</button>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-danger" type="button" id="limpiar-filtro-fechas">Limpiar</button>
+            </div>
+        </div>
+    </section>
+    <section class="content-panel table-responsive">
+        <table id="tabla-reservas" class="table table-striped align-middle w-100">
+            <thead>
+                <tr>
+                    <th scope="col" class="col-auto">N°</th>
+                    <th scope="col">Espacio</th>
+                    <th scope="col">Usuario</th>
+                    <th scope="col">Inicio</th>
+                    <th scope="col">Fin</th>
+                    <th scope="col">Personas</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reserva in object_list %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ reserva.espacio.nombre }}</td>
+                    <td>{{ reserva.usuario.apellido|default:"—" }}, {{ reserva.usuario.nombre }}</td>
+                    <td data-order="{{ reserva.inicio|date:'U' }}">{{ reserva.inicio|date:"d/m/Y H:i" }}</td>
+                    <td data-order="{{ reserva.fin|date:'U' }}">{{ reserva.fin|date:"d/m/Y H:i" }}</td>
+                    <td>{{ reserva.cantidad_personas }}</td>
+                    <td>
+                        {% if reserva.estado == 'pendiente' %}
+                            <span class="badge text-bg-warning">Pendiente</span>
+                        {% elif reserva.estado == 'confirmada' %}
+                            <span class="badge text-bg-success">Confirmada</span>
+                        {% elif reserva.estado == 'cancelada' %}
+                            <span class="badge text-bg-danger">Cancelada</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">Finalizada</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'detalle_reserva' reserva.pk %}">Ver detalle</a>
+                            {% if reserva.estado == 'pendiente' %}
+                            <a class="btn btn-sm btn-outline-secondary" href="{% url 'actualizar_reserva' reserva.pk %}">Editar</a>
+                            {% endif %}
+                            {% if reserva.estado == 'pendiente' or reserva.estado == 'cancelada' %}
+                            <a class="btn btn-sm btn-danger" href="{% url 'eliminar_reserva' reserva.pk %}">Eliminar</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    <div class="mt-3">
+        <a class="btn btn-outline-secondary" href="{% url 'inicio' %}">Volver al inicio</a>
+    </div>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'cowork/vendor/jquery/js/jquery.min.js' %}"></script>
+<script src="{% static 'cowork/vendor/datatables/js/dataTables.min.js' %}"></script>
+<script src="{% static 'cowork/vendor/datatables/js/dataTables.bootstrap5.min.js' %}"></script>
+<script src="{% static 'cowork/js/lista_reservas.js' %}"></script>
+{% endblock %}

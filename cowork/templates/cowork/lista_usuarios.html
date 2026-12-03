@@ -1,0 +1,101 @@
+{% extends "cowork/gestion_base.html" %}
+{% load static %}
+{% block title %}Listado de usuarios | Plataforma Coworking{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'cowork/vendor/datatables/css/dataTables.dataTables.min.css' %}">
+<link rel="stylesheet" href="{% static 'cowork/vendor/datatables/css/dataTables.bootstrap5.min.css' %}">
+{% endblock %}
+{% block content %}
+<main id="contenido" class="container-xl page-shell py-4 py-lg-5">
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}" role="alert">{{ message }}</div>
+    {% endfor %}
+    {% include "cowork/_menu_crud.html" %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2">Listado de usuarios</h1>
+        <span class="text-muted">{{ object_list|length }} usuario{{ object_list|length|pluralize }}</span>
+        <a class="btn btn-primary" href="{% url 'crear_usuario' %}">Agregar usuario</a>
+    </div>
+    <section class="content-panel mb-3">
+        <div class="row g-2 align-items-end" id="filtro-fechas">
+            <div class="col-auto">
+                <label class="form-label mb-0 fw-semibold" for="filtro-desde">Registrado desde</label>
+                <input class="form-control" type="date" id="filtro-desde" name="desde">
+            </div>
+            <div class="col-auto">
+                <label class="form-label mb-0 fw-semibold" for="filtro-hasta">Registrado hasta</label>
+                <input class="form-control" type="date" id="filtro-hasta" name="hasta">
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary" type="button" id="buscar-filtro-fechas">Buscar</button>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-danger" type="button" id="limpiar-filtro-fechas">Limpiar</button>
+            </div>
+        </div>
+    </section>
+    <section class="content-panel table-responsive">
+        <table id="tabla-usuarios" class="table table-striped align-middle w-100">
+            <thead>
+                <tr>
+                    <th scope="col" class="col-auto">N°</th>
+                    <th scope="col">Apellido</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Fecha de registro</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for usuario in object_list %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ usuario.apellido|default:"—" }}</td>
+                    <td>{{ usuario.nombre }}</td>
+                    <td>{{ usuario.correo }}</td>
+                    <td>{{ usuario.get_rol_display }}</td>
+                    <td>
+                        {% if usuario.activo %}
+                            <span class="badge text-bg-success">Activo</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">Inactivo</span>
+                        {% endif %}
+                    </td>
+                    <td data-order="{{ usuario.fecha_registro|date:'U' }}">{{ usuario.fecha_registro|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a class="btn btn-sm btn-outline-secondary" href="{% url 'actualizar_usuario' usuario.pk %}">Editar</a>
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'detalle_usuario' usuario.pk %}">Ver detalle</a>
+                            {% if usuario.pk != actor.pk %}
+                            <form method="post" action="{% url 'cambiar_estado_usuario' usuario.pk %}">
+                                {% csrf_token %}
+                                {% if usuario.activo %}
+                                    <input type="hidden" name="activo" value="false">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Deshabilitar</button>
+                                {% else %}
+                                    <input type="hidden" name="activo" value="true">
+                                    <button class="btn btn-sm btn-outline-success" type="submit">Habilitar</button>
+                                {% endif %}
+                            </form>
+                            <a class="btn btn-sm btn-danger" href="{% url 'eliminar_usuario' usuario.pk %}">Eliminar</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    <div class="mt-3">
+        <a class="btn btn-outline-secondary" href="{% url 'inicio' %}">Volver al inicio</a>
+    </div>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'cowork/vendor/jquery/js/jquery.min.js' %}"></script>
+<script src="{% static 'cowork/vendor/datatables/js/dataTables.min.js' %}"></script>
+<script src="{% static 'cowork/vendor/datatables/js/dataTables.bootstrap5.min.js' %}"></script>
+<script src="{% static 'cowork/js/lista_usuarios.js' %}"></script>
+{% endblock %}

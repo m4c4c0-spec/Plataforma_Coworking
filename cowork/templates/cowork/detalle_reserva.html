@@ -1,0 +1,35 @@
+{% extends "cowork/gestion_base.html" %}
+{% block gestion_title %}Reserva {{ reserva.pk }}{% endblock %}
+{% block gestion_content %}
+<section class="content-panel mb-4">
+    <h1 class="h3 mb-3">Reserva #{{ reserva.pk }}</h1>
+    <dl class="row">
+        <dt class="col-sm-3">Usuario</dt><dd class="col-sm-9">{{ reserva.usuario }}</dd>
+        <dt class="col-sm-3">Espacio</dt><dd class="col-sm-9">{{ reserva.espacio }}</dd>
+        <dt class="col-sm-3">Inicio</dt><dd class="col-sm-9">{{ reserva.inicio|date:"d/m/Y H:i" }}</dd>
+        <dt class="col-sm-3">Fin</dt><dd class="col-sm-9">{{ reserva.fin|date:"d/m/Y H:i" }}</dd>
+        <dt class="col-sm-3">Personas</dt><dd class="col-sm-9">{{ reserva.cantidad_personas }}</dd>
+        <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">{{ reserva.get_estado_display }}</dd>
+        <dt class="col-sm-3">Observaciones</dt><dd class="col-sm-9">{{ reserva.observaciones|default:"Sin observaciones"|linebreaksbr }}</dd>
+        {% if reserva.motivo_cancelacion %}<dt class="col-sm-3">Cancelación</dt><dd class="col-sm-9">{{ reserva.motivo_cancelacion }}</dd>{% endif %}
+    </dl>
+    <div class="d-flex flex-wrap gap-2">
+        {% if reserva.estado == 'pendiente' %}
+            <a class="btn btn-outline-secondary" href="{% url 'actualizar_reserva' reserva.pk %}">Editar</a>
+        {% endif %}
+        {% if reserva.estado == 'pendiente' or reserva.estado == 'cancelada' %}
+            <a class="btn btn-danger" href="{% url 'eliminar_reserva' reserva.pk %}">Eliminar</a>
+        {% endif %}
+        <a class="btn btn-outline-primary" href="{% url 'reserva_detalle' reserva.pk %}">Confirmar, cancelar o finalizar</a>
+        <a class="btn btn-outline-secondary" href="{% url 'listado_reservas' %}">Volver al listado</a>
+    </div>
+</section>
+<section class="content-panel">
+    <h2 class="h4">Historial de estados</h2>
+    <ul class="list-group list-group-flush">
+        {% for cambio in historial %}
+            <li class="list-group-item">{{ cambio.fecha_cambio|date:"d/m/Y H:i" }} · {{ cambio.consultarDetalle }} · {{ cambio.responsable|default:"Sistema" }}</li>
+        {% empty %}<li class="list-group-item">Sin cambios registrados.</li>{% endfor %}
+    </ul>
+</section>
+{% endblock %}

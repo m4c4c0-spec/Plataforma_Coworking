@@ -1,0 +1,12 @@
+{% extends "cowork/base.html" %}
+{% block title %}Sesión cerrada | Plataforma Coworking{% endblock %}
+{% block content %}
+<main id="contenido" class="container py-5">
+    <div class="row justify-content-center"><section class="col-md-8 col-lg-5 content-panel">
+        <h1 class="h3 mb-4">Sesión cerrada</h1>
+        <p class="alert alert-success" role="alert">Cerraste tu sesión correctamente.</p>
+        <a class="btn btn-primary" href="{% url 'login' %}">Ingresar de nuevo</a>
+        <a class="btn btn-outline-secondary" href="{% url 'bienvenida' %}">Ir a la portada</a>
+    </section></div>
+</main>
+{% endblock %}

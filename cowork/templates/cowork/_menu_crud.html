@@ -1,0 +1,9 @@
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Listados del CRUD">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'listado_espacios' %}">Espacios</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'listado_reservas' %}">Reservas</a>
+    {% if es_admin %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'listado_sedes' %}">Sedes</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'listado_tipos_espacio' %}">Tipos de espacio</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'listado_usuarios' %}">Usuarios</a>
+    {% endif %}
+</nav>

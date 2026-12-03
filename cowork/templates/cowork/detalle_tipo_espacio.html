@@ -1,0 +1,16 @@
+{% extends "cowork/gestion_base.html" %}
+{% block gestion_title %}{{ tipo.nombre }}{% endblock %}
+{% block gestion_content %}
+<section class="content-panel mx-auto" style="max-width: 760px">
+    <h1 class="h3 mb-3">{{ tipo.nombre }}</h1>
+    <dl class="row">
+        <dt class="col-sm-4">Descripción</dt><dd class="col-sm-8">{{ tipo.descripcion|default:"Sin descripción"|linebreaksbr }}</dd>
+        <dt class="col-sm-4">Espacios</dt><dd class="col-sm-8">{{ tipo.total_espacios }}</dd>
+        <dt class="col-sm-4">Fecha de creación</dt><dd class="col-sm-8">{{ tipo.created_at|date:"d/m/Y H:i" }}</dd>
+        <dt class="col-sm-4">Última actualización</dt><dd class="col-sm-8">{{ tipo.updated_at|date:"d/m/Y H:i" }}</dd>
+    </dl>
+    <a class="btn btn-outline-secondary" href="{% url 'actualizar_tipo_espacio' tipo.pk %}">Editar</a>
+    <a class="btn btn-danger" href="{% url 'eliminar_tipo_espacio' tipo.pk %}">Eliminar</a>
+    <a class="btn btn-outline-secondary" href="{% url 'listado_tipos_espacio' %}">Volver al listado</a>
+</section>
+{% endblock %}

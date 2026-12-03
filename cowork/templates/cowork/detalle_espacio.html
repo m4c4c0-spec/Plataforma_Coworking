@@ -1,0 +1,27 @@
+{% extends "cowork/gestion_base.html" %}
+{% block gestion_title %}{{ espacio.nombre }}{% endblock %}
+{% block gestion_content %}
+<section class="content-panel mx-auto" style="max-width: 760px">
+    <h1 class="h3 mb-3">{{ espacio.nombre }}</h1>
+    <dl class="row">
+        <dt class="col-sm-4">Sede</dt><dd class="col-sm-8">{{ espacio.sede }}</dd>
+        <dt class="col-sm-4">Tipo</dt><dd class="col-sm-8">{{ espacio.tipo }}</dd>
+        <dt class="col-sm-4">Capacidad</dt><dd class="col-sm-8">{{ espacio.capacidad }} personas</dd>
+        <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">{{ espacio.get_estado_display }}</dd>
+        <dt class="col-sm-4">Descripción</dt><dd class="col-sm-8">{{ espacio.descripcion_publica|default:"Sin descripción"|linebreaksbr }}</dd>
+        {% if es_admin %}
+        <dt class="col-sm-4">Observaciones privadas</dt><dd class="col-sm-8">{{ espacio.observaciones_privadas|default:"Sin observaciones"|linebreaksbr }}</dd>
+        <dt class="col-sm-4">Reservas</dt><dd class="col-sm-8">{{ espacio.total_reservas }}</dd>
+        <dt class="col-sm-4">Fecha de creación</dt><dd class="col-sm-8">{{ espacio.created_at|date:"d/m/Y H:i" }}</dd>
+        <dt class="col-sm-4">Última actualización</dt><dd class="col-sm-8">{{ espacio.updated_at|date:"d/m/Y H:i" }}</dd>
+        {% endif %}
+    </dl>
+    {% if es_admin %}
+    <a class="btn btn-outline-secondary" href="{% url 'actualizar_espacio' espacio.pk %}">Editar</a>
+    <a class="btn btn-danger" href="{% url 'eliminar_espacio' espacio.pk %}">Eliminar</a>
+    {% else %}
+    <a class="btn btn-primary" href="{% url 'crear_reserva' %}">Crear reserva</a>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'listado_espacios' %}">Volver al listado</a>
+</section>
+{% endblock %}

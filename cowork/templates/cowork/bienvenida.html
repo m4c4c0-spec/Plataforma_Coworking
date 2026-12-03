@@ -18,6 +18,12 @@
             <div class="d-flex align-items-center gap-2 gap-sm-3">
                 <a class="nav-link d-none d-md-inline-flex" href="#beneficios">Cómo funciona</a>
                 <a class="btn btn-nav" href="{% url 'inicio' %}">Explorar espacios</a>
+                {% if user.is_authenticated %}
+                <a class="btn btn-nav btn-nav-outline" href="{% url 'reservas' %}">Mis reservas</a>
+                {% else %}
+                <a class="btn btn-nav btn-nav-outline" href="{% url 'login' %}">Ingresar</a>
+                <a class="btn btn-nav btn-nav-outline" href="{% url 'registro' %}">Registrarse</a>
+                {% endif %}
             </div>
         </div>
     </nav>
@@ -53,6 +59,15 @@
                         </div>
                     </div>
 
+                    {% if not user.is_authenticated %}
+                    <div class="col-12 col-lg-6 position-relative z-1">
+                        <section class="content-panel" id="registro" aria-labelledby="titulo-registro">
+                            <h2 class="h3 mb-2" id="titulo-registro">Crea tu cuenta</h2>
+                            <p class="mb-4">Regístrate y reserva tu primer espacio hoy.</p>
+                            {% include "registration/_formulario_registro.html" with form=registro_form %}
+                        </section>
+                    </div>
+                    {% else %}
                     <div class="col-12 col-lg-6 position-relative z-1">
                         <div class="product-preview" aria-label="Vista previa de disponibilidad de espacios">
                             <div class="preview-header">
@@ -98,6 +113,7 @@
                             </div>
                         </div>
                     </div>
+                    {% endif %}
                 </div>
             </div>
         </section>

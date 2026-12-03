@@ -1,0 +1,59 @@
+{% extends "cowork/listado_base.html" %}
+{% block gestion_title %}Listado de espacios{% endblock %}
+{% block listado %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2">Listado de espacios</h1>
+    {% if es_admin %}
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary" href="{% url 'crear_espacio' %}">Agregar espacio</a>
+        <a class="btn btn-outline-primary" href="{% url 'crear_sala' %}">Agregar sala</a>
+    </div>
+    {% endif %}
+</div>
+<section class="content-panel table-responsive">
+    <table id="tabla-espacios" class="table table-striped align-middle w-100 tabla-listado">
+        <thead>
+            <tr>
+                <th scope="col">Id</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Sede</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Capacidad</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for espacio in object_list %}
+            <tr>
+                <td>{{ espacio.pk }}</td>
+                <td>{{ espacio.nombre }}</td>
+                <td>{{ espacio.sede }}</td>
+                <td>{{ espacio.tipo }}</td>
+                <td>{{ espacio.capacidad }}</td>
+                <td>{{ espacio.get_estado_display }}</td>
+                <td>
+                    <div class="d-flex flex-wrap gap-1">
+                        <a class="btn btn-sm btn-outline-primary" href="{% url 'detalle_espacio' espacio.pk %}">Ver detalle</a>
+                        {% if es_admin %}
+                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'actualizar_espacio' espacio.pk %}">Editar</a>
+                        <form method="post" action="{% url 'cambiar_estado_espacio' espacio.pk %}">
+                            {% csrf_token %}
+                            {% if espacio.estado == 'disponible' %}
+                                <input type="hidden" name="estado" value="inactivo">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Deshabilitar</button>
+                            {% else %}
+                                <input type="hidden" name="estado" value="disponible">
+                                <button class="btn btn-sm btn-outline-success" type="submit">Habilitar</button>
+                            {% endif %}
+                        </form>
+                        <a class="btn btn-sm btn-danger" href="{% url 'eliminar_espacio' espacio.pk %}">Eliminar</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

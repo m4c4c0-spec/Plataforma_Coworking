@@ -13,12 +13,16 @@
             <a href="{% url 'usuarios' %}">Usuarios</a>
             <a href="{% url 'reportes' %}">Reportes</a>
         {% endif %}
+        <a href="{% url 'listado_espacios' %}">CRUD manual</a>
         <span class="ms-auto">{{ actor.nombre }}</span>
         <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Salir</button>
         </form>
     </div>
 </nav>
+<div class="container-xl page-shell pt-2 small text-muted" aria-label="Ruta actual">
+    Ruta: <code>{{ request.path }}</code>
+</div>
 {% endblock %}
 {% block content %}
 <main id="contenido" class="container-xl page-shell py-4 py-lg-5">

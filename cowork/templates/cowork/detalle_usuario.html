@@ -1,0 +1,20 @@
+{% extends "cowork/gestion_base.html" %}
+{% block gestion_title %}{{ usuario }}{% endblock %}
+{% block gestion_content %}
+<section class="content-panel mx-auto" style="max-width: 760px">
+    <h1 class="h3 mb-3">{{ usuario }}</h1>
+    <dl class="row">
+        <dt class="col-sm-4">Nombre de acceso</dt><dd class="col-sm-8">{{ usuario.cuenta.get_username }}</dd>
+        <dt class="col-sm-4">Correo</dt><dd class="col-sm-8">{{ usuario.correo }}</dd>
+        <dt class="col-sm-4">Teléfono</dt><dd class="col-sm-8">{{ usuario.cuenta.telefono|default:"Sin teléfono" }}</dd>
+        <dt class="col-sm-4">Rol</dt><dd class="col-sm-8">{{ usuario.get_rol_display }}</dd>
+        <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">{% if usuario.activo %}Habilitado{% else %}Deshabilitado{% endif %}</dd>
+        <dt class="col-sm-4">Reservas</dt><dd class="col-sm-8">{{ usuario.total_reservas }}</dd>
+        <dt class="col-sm-4">Fecha de registro</dt><dd class="col-sm-8">{{ usuario.fecha_registro|date:"d/m/Y H:i" }}</dd>
+        <dt class="col-sm-4">Última actualización</dt><dd class="col-sm-8">{{ usuario.updated_at|date:"d/m/Y H:i" }}</dd>
+    </dl>
+    <a class="btn btn-outline-secondary" href="{% url 'actualizar_usuario' usuario.pk %}">Editar</a>
+    {% if usuario.pk != actor.pk %}<a class="btn btn-danger" href="{% url 'eliminar_usuario' usuario.pk %}">Eliminar</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'listado_usuarios' %}">Volver al listado</a>
+</section>
+{% endblock %}
