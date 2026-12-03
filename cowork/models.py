@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.conf import settings
+from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
@@ -25,8 +28,21 @@ def valores_entidad(entidad):
     }
 
 
+class Cuenta(AbstractUser):
+    """Cuenta de acceso: extiende el usuario de Django (AUTH_USER_MODEL), como indica la guía."""
+
+    telefono = models.CharField('teléfono', max_length=20, blank=True, null=True)
+
+    class Meta(AbstractUser.Meta):
+        verbose_name = 'cuenta de acceso'
+        verbose_name_plural = 'cuentas de acceso'
+
+    def __str__(self):
+        return self.username
+
+
 class Usuario(models.Model):
-    """Perfil de negocio asociado a la cuenta de autenticación de Django."""
+    """Perfil de negocio asociado a la cuenta de autenticación (Cuenta)."""
 
     class Rol(models.TextChoices):
         MIEMBRO = 'MIEMBRO', 'Miembro'
@@ -180,6 +196,15 @@ class Sede(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    def clean(self):
+        super().clean()
+        self.nombre, self.ciudad = (self.nombre or '').strip(), (self.ciudad or '').strip()
+        repetida = type(self).objects.filter(
+            nombre__iexact=self.nombre, ciudad__iexact=self.ciudad,
+        ).exclude(pk=self.pk)
+        if self.nombre and repetida.exists():
+            raise ValidationError({'nombre': 'Ya existe una sede con este nombre en esa ciudad.'})
 
     @transaction.atomic
     def guardar(self, actor):
@@ -360,6 +385,9 @@ class Reserva(models.Model):
         CANCELADA = 'cancelada', 'Cancelada'
         FINALIZADA = 'finalizada', 'Finalizada'
 
+    # Duración máxima de una reserva; cámbiala aquí si la regla del negocio es otra.
+    DURACION_MAXIMA = timedelta(hours=12)
+
     TRANSICIONES = {
         Estado.CONFIRMADA: ('confirmar_reserva', (Estado.PENDIENTE,)),
         Estado.CANCELADA: ('cancelar_reserva', (Estado.PENDIENTE, Estado.CONFIRMADA)),
@@ -458,6 +486,22 @@ class Reserva(models.Model):
         if anterior is None:
             self._registrar_historial(actor, '', 'Creación de la reserva')
         EventoAuditoria.registrar_guardado(actor, self, anterior)
+
+    @classmethod
+    def validar_periodo_solicitado(cls, inicio, fin, inicio_anterior=None):
+        """Regla para lo que pide una persona: no empieza en el pasado ni supera la duración máxima.
+
+        La llaman el formulario y la API al crear o reprogramar. No va en clean() ni en guardar()
+        para que confirmar, cancelar o finalizar una reserva antigua, y cargar datos históricos,
+        siga funcionando.
+        """
+        if not inicio or not fin:
+            return
+        if inicio != inicio_anterior and inicio < timezone.now():
+            raise ValidationError({'inicio': 'La reserva no puede comenzar en una fecha u hora pasada.'})
+        if fin - inicio > cls.DURACION_MAXIMA:
+            horas = int(cls.DURACION_MAXIMA.total_seconds() // 3600)
+            raise ValidationError({'fin': f'Una reserva puede durar como máximo {horas} horas.'})
 
     def _validar_edicion(self, anterior):
         if anterior and anterior.estado != self.Estado.PENDIENTE:

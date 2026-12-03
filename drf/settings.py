@@ -10,9 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import sys
 from pathlib import Path
 
-from decouple import config
+from decouple import RepositoryEnv, config
 from django.utils.csp import CSP
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -37,13 +38,14 @@ ALLOWED_HOSTS = [
 # Application definition
 
 INSTALLED_APPS = [
+    # Va antes del admin para que registration/password_*.html de la app reemplacen a las del admin.
+    'cowork',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'rest_framework',
-    'cowork',
     'django.contrib.staticfiles',
 	
 ]
@@ -103,14 +105,18 @@ WSGI_APPLICATION = 'drf.wsgi.application'
 
 # MySQL/MariaDB es la base principal. Las credenciales se leen desde .env.
 # Django 6.1 admite MySQL 8.4+ y MariaDB 10.11+ (ver README).
-# decouple prioriza las variables del sistema: en Linux/macOS USER ya existe (ver README).
+# En Linux/macOS el sistema define USER y decouple le da prioridad;
+# para la base se usa el USER de .env cuando existe.
+_ARCHIVO_ENV = BASE_DIR / '.env'
+_USUARIO_ENV = RepositoryEnv(_ARCHIVO_ENV).data.get('USER') if _ARCHIVO_ENV.exists() else None
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': config('NAME'),
         'HOST': config('HOST', default='127.0.0.1'),
         'PORT': config('PORT', default='3306'),
-        'USER': config('USER'),
+        'USER': _USUARIO_ENV or config('USER'),
         'PASSWORD': config('PASSWORD', default=''),
         'OPTIONS': {
             'charset': 'utf8mb4',
@@ -153,9 +159,21 @@ LANGUAGE_CODE = 'es-cl'
 
 TIME_ZONE = 'America/Santiago'
 
+# Modelo de usuario propio: Cuenta extiende AbstractUser (ver cowork/models.py).
+AUTH_USER_MODEL = 'cowork.Cuenta'
+
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'reservas'
 LOGOUT_REDIRECT_URL = 'bienvenida'
+
+# La sesión expira después de 1 hora
+SESSION_COOKIE_AGE = 3600
+
+# La sesión expira al cerrar el navegador
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# Las sesiones se guardan en la base de datos
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 USE_I18N = True
 
@@ -166,6 +184,35 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+
+
+# Registros del servidor
+# https://docs.djangoproject.com/en/6.1/topics/logging/
+
+# La aplicación escribe en la consola del servidor cada inicio de sesión, registro,
+# alta, edición, cambio de estado y eliminación, junto a las peticiones de runserver.
+# Durante `manage.py test` solo se muestran advertencias y errores.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'cowork': {
+            'format': '[{asctime}] {levelname} {name}: {message}',
+            'datefmt': '%d/%b/%Y %H:%M:%S',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'cowork'},
+    },
+    'loggers': {
+        'cowork': {
+            'handlers': ['consola'],
+            'level': 'WARNING' if 'test' in sys.argv else 'INFO',
+            'propagate': False,
+        },
+    },
+}
 
 
 # Email

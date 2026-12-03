@@ -1,6 +1,6 @@
 [
     {
-        "model": "auth.user",
+        "model": "cowork.cuenta",
         "pk": 101,
         "fields": {
             "username": "admin_demo",
@@ -18,7 +18,7 @@
         }
     },
     {
-        "model": "auth.user",
+        "model": "cowork.cuenta",
         "pk": 102,
         "fields": {
             "username": "ana_demo",
@@ -36,7 +36,7 @@
         }
     },
     {
-        "model": "auth.user",
+        "model": "cowork.cuenta",
         "pk": 103,
         "fields": {
             "username": "bruno_demo",
@@ -54,7 +54,7 @@
         }
     },
     {
-        "model": "auth.user",
+        "model": "cowork.cuenta",
         "pk": 104,
         "fields": {
             "username": "carla_demo",
@@ -72,7 +72,7 @@
         }
     },
     {
-        "model": "auth.user",
+        "model": "cowork.cuenta",
         "pk": 105,
         "fields": {
             "username": "diego_demo",

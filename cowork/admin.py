@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpResponseRedirect
@@ -6,7 +7,7 @@ from django.urls import reverse
 
 from .forms import UsuarioForm
 from .models import (
-    Administrador, Espacio, EventoAuditoria, HistorialEstadoReserva, Reserva, Sede, TipoEspacio, Usuario,
+    Administrador, Cuenta, Espacio, EventoAuditoria, HistorialEstadoReserva, Reserva, Sede, TipoEspacio, Usuario,
 )
 
 FECHAS = ('created_at', 'updated_at')
@@ -153,7 +154,14 @@ class AdministradorAdmin(RegistroConsultaAdmin):
     readonly_fields = ('fecha_registro', 'updated_at')
 
 
+class CuentaAdmin(UserAdmin):
+    """UserAdmin muestra los campos heredados de AbstractUser; se agrega el campo propio."""
+
+    fieldsets = (*UserAdmin.fieldsets, ('Datos de contacto', {'fields': ('telefono',)}))
+
+
 # Registro de los modelos en el administrador de Django, como indica la guía.
+admin.site.register(Cuenta, CuentaAdmin)
 admin.site.register(Sede, SedeAdmin)
 admin.site.register(TipoEspacio, TipoEspacioAdmin)
 admin.site.register(Usuario, UsuarioAdmin)
