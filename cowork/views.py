@@ -1,14 +1,16 @@
 import logging
 
+from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import views as auth_views
+from django.contrib.auth import login, views as auth_views
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
 from django.db import IntegrityError
 from django.db.models import Count
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
 from django.utils.http import content_disposition_header
 from rest_framework import serializers, viewsets
@@ -21,12 +23,14 @@ from rest_framework.response import Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from .database import sesion_mysql
 from .forms import (
-    CancelacionForm, EspacioForm, ReporteForm, ReservaForm, SedeForm, TipoEspacioForm, UsuarioForm,
+    CambiarEstadoEspacioForm, CambiarEstadoSedeForm, CambiarEstadoUsuarioForm, CancelacionForm,
+    EspacioForm, RegistroForm, ReporteForm, ReservaForm, SalaForm, SedeForm, TipoEspacioForm, UsuarioForm,
 )
-from .models import Espacio, EventoAuditoria, HistorialEstadoReserva, Sede, TipoEspacio, Usuario, exigir_permiso
+from .models import Espacio, EventoAuditoria, HistorialEstadoReserva, Reserva, Sede, TipoEspacio, Usuario, exigir_permiso
 from .models_sqlalchemy import EspacioSQL, ReservaSQL, SedeSQL, TipoEspacioSQL, UsuarioSQL
 from .serializers_mysql import (
     EspacioSerializer, PaginacionSerializer, ReservaSerializer,
@@ -79,8 +83,9 @@ class HTMLViewSet(viewsets.ViewSet):
 
 
 def bienvenida(request):
-    """Renderiza la página pública de bienvenida."""
-    return render(request, 'cowork/bienvenida.html')
+    """Página pública de bienvenida; sin sesión iniciada incluye el formulario de registro."""
+    contexto = {} if request.user.is_authenticated else {'registro_form': RegistroForm()}
+    return render(request, 'cowork/bienvenida.html', contexto)
 
 
 def inicio(request):
@@ -100,10 +105,29 @@ class AutenticacionViewSet(HTMLViewSet):
     """Agrupa el acceso y conserva las protecciones de autenticación de Django."""
 
     def ingresar(self, request):
-        return auth_views.LoginView.as_view(template_name='cowork/ingresar.html')(request._request)
+        # Usa registration/login.html, la plantilla que Django busca por defecto.
+        return auth_views.LoginView.as_view()(request._request)
 
     def salir(self, request):
         return auth_views.LogoutView.as_view()(request._request)
+
+
+def registro(request):
+    """Registro público: crea la cuenta, inicia la sesión y redirige como el inicio de sesión."""
+    if request.method == 'POST':
+        form = RegistroForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            # El perfil de la plataforma (rol Miembro) se crea junto con la cuenta.
+            Usuario.desde_cuenta(user)
+            login(request, user)
+            logger.info('Registro: se creó la cuenta "%s" con rol Miembro (%s).', user.get_username(), request.path)
+            messages.success(request, 'Registro exitoso. ¡Bienvenido!')
+            return redirect(settings.LOGIN_REDIRECT_URL)
+        messages.error(request, 'No ha sido posible registrarte. Revisa los errores del formulario.')
+    else:
+        form = RegistroForm()
+    return render(request, 'registration/registro.html', {'form': form})
 
 
 class PantallaGestionViewSet(HTMLViewSet):
@@ -724,3 +748,367 @@ class ReservaMySQLViewSet(ConsultaMySQLViewSet):
         joinedload(ReservaSQL.espacio).joinedload(EspacioSQL.sede),
         joinedload(ReservaSQL.espacio).joinedload(EspacioSQL.tipo),
     )
+
+
+# CRUD manual con las vistas genéricas de Django: ListView, CreateView, UpdateView,
+# DetailView y DeleteView, más el cambio de estado (eliminado lógico).
+
+
+class GestionCRUDMixin(LoginRequiredMixin):
+    """Exige iniciar sesión y el permiso del perfil; deja el actor para guardar y auditar."""
+
+    permiso = 'gestionar_espacios'
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            self.actor = exigir_permiso(Usuario.desde_cuenta(request.user), self.permiso)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        kwargs.setdefault('actor', self.actor)
+        kwargs.setdefault('es_admin', self.actor.rol == Usuario.Rol.ADMINISTRADOR)
+        return super().get_context_data(**kwargs)
+
+    def registrar(self, accion, pk=None):
+        """Deja en el registro del servidor quién hizo qué, sobre qué registro y desde qué URL."""
+        logger.info(
+            'CRUD: "%s" %s %s #%s (%s %s)', self.request.user.get_username(), accion,
+            self.object._meta.model_name, pk or self.object.pk, self.request.method, self.request.path,
+        )
+
+
+class FormularioCRUDMixin(GestionCRUDMixin):
+    """CreateView y UpdateView guardan con guardar(actor): mismas reglas y auditoría que la API."""
+
+    template_name = 'cowork/formulario_crud.html'
+    titulo = ''
+    mensaje = 'Registro guardado.'
+    formulario_con_actor = False
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if self.formulario_con_actor:
+            kwargs['actor'] = self.actor
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(titulo=self.titulo, volver=self.success_url, **kwargs)
+
+    def guardar(self, form):
+        objeto = form.save(commit=False)
+        objeto.guardar(self.actor)
+        return objeto
+
+    def form_valid(self, form):
+        try:
+            self.object = self.guardar(form)
+        except (ValidationError, IntegrityError) as error:
+            agregar_errores(form, error)
+            return self.form_invalid(form)
+        self.registrar('guardó')
+        messages.success(self.request, self.mensaje)
+        return redirect(self.get_success_url())
+
+
+class CambiarEstadoMixin(FormularioCRUDMixin):
+    """UpdateView que solo recibe POST con el campo de estado y vuelve al listado."""
+
+    http_method_names = ['post']
+    mensaje = 'Estado actualizado.'
+
+    def form_invalid(self, form):
+        errores = [mensaje for lista in form.errors.values() for mensaje in lista]
+        messages.error(self.request, ' '.join(errores) or 'No fue posible cambiar el estado del registro.')
+        return redirect(self.success_url)
+
+
+class EliminarCRUDMixin(GestionCRUDMixin):
+    """DeleteView borra con eliminar(actor); si una regla lo impide, muestra el motivo."""
+
+    template_name = 'cowork/eliminar_crud.html'
+    titulo = ''
+    descripcion = ''
+    mensaje = 'Registro eliminado.'
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            titulo=self.titulo, descripcion=self.descripcion, volver=self.success_url, **kwargs,
+        )
+
+    def form_valid(self, form):
+        try:
+            pk = self.object.pk
+            self.object.eliminar(self.actor)
+        except ValidationError as error:
+            logger.warning(
+                'CRUD: se rechazó eliminar %s #%s: %s', self.object._meta.model_name, self.object.pk,
+                ' '.join(error.messages),
+            )
+            messages.error(self.request, ' '.join(error.messages))
+        except IntegrityError:
+            messages.error(self.request, 'No se pudo eliminar: el registro tiene datos relacionados.')
+        else:
+            self.registrar('eliminó', pk)
+            messages.success(self.request, self.mensaje)
+        return redirect(self.success_url)
+
+
+# Sedes
+
+
+class SedeListView(GestionCRUDMixin, ListView):
+    queryset = Sede.objects.annotate(total_espacios=Count('espacios'))
+    template_name = 'cowork/lista_sedes.html'
+
+
+class SedeCreateView(FormularioCRUDMixin, CreateView):
+    model = Sede
+    form_class = SedeForm
+    success_url = reverse_lazy('listado_sedes')
+    titulo = 'Crear sede'
+    mensaje = 'Sede guardada.'
+
+
+class SedeUpdateView(FormularioCRUDMixin, UpdateView):
+    model = Sede
+    form_class = SedeForm
+    success_url = reverse_lazy('listado_sedes')
+    titulo = 'Editar sede'
+    mensaje = 'Sede guardada.'
+
+
+class SedeDetailView(GestionCRUDMixin, DetailView):
+    queryset = Sede.objects.annotate(total_espacios=Count('espacios'))
+    template_name = 'cowork/detalle_sede.html'
+    context_object_name = 'sede'
+
+
+class SedeCambiarEstadoView(CambiarEstadoMixin, UpdateView):
+    model = Sede
+    form_class = CambiarEstadoSedeForm
+    success_url = reverse_lazy('listado_sedes')
+
+
+class SedeDeleteView(EliminarCRUDMixin, DeleteView):
+    model = Sede
+    success_url = reverse_lazy('listado_sedes')
+    titulo = 'Eliminar sede'
+    descripcion = 'Solo se pueden eliminar sedes sin espacios; en otro caso, deshabilítala.'
+    mensaje = 'Sede eliminada.'
+
+
+# Tipos de espacio
+
+
+class TipoEspacioListView(GestionCRUDMixin, ListView):
+    queryset = TipoEspacio.objects.annotate(total_espacios=Count('espacios'))
+    template_name = 'cowork/lista_tipos_espacio.html'
+
+
+class TipoEspacioCreateView(FormularioCRUDMixin, CreateView):
+    model = TipoEspacio
+    form_class = TipoEspacioForm
+    success_url = reverse_lazy('listado_tipos_espacio')
+    titulo = 'Crear tipo de espacio'
+    mensaje = 'Tipo de espacio guardado.'
+
+
+class TipoEspacioUpdateView(FormularioCRUDMixin, UpdateView):
+    model = TipoEspacio
+    form_class = TipoEspacioForm
+    success_url = reverse_lazy('listado_tipos_espacio')
+    titulo = 'Editar tipo de espacio'
+    mensaje = 'Tipo de espacio guardado.'
+
+
+class TipoEspacioDetailView(GestionCRUDMixin, DetailView):
+    queryset = TipoEspacio.objects.annotate(total_espacios=Count('espacios'))
+    template_name = 'cowork/detalle_tipo_espacio.html'
+    context_object_name = 'tipo'
+
+
+class TipoEspacioDeleteView(EliminarCRUDMixin, DeleteView):
+    model = TipoEspacio
+    success_url = reverse_lazy('listado_tipos_espacio')
+    titulo = 'Eliminar tipo de espacio'
+    descripcion = 'Solo se pueden eliminar tipos sin espacios asociados.'
+    mensaje = 'Tipo de espacio eliminado.'
+
+
+# Espacios
+
+
+class EspaciosVisiblesMixin(GestionCRUDMixin):
+    """Los miembros solo ven espacios disponibles de sedes activas."""
+
+    permiso = 'ver_espacios'
+
+    def get_queryset(self):
+        espacios = Espacio.objects.select_related('sede', 'tipo').annotate(total_reservas=Count('reservas'))
+        if self.actor.rol != Usuario.Rol.ADMINISTRADOR:
+            espacios = espacios.filter(estado=Espacio.Estado.DISPONIBLE, sede__activa=True)
+        return espacios
+
+
+class EspacioListView(EspaciosVisiblesMixin, ListView):
+    template_name = 'cowork/lista_espacios.html'
+
+
+class EspacioCreateView(FormularioCRUDMixin, CreateView):
+    model = Espacio
+    form_class = EspacioForm
+    success_url = reverse_lazy('listado_espacios')
+    titulo = 'Crear espacio'
+    mensaje = 'Espacio guardado.'
+
+
+class SalaCreateView(EspacioCreateView):
+    """Crea salas reservables con SalaForm: solo tipos «Sala…» y sedes activas."""
+
+    form_class = SalaForm
+    titulo = 'Crear sala'
+    mensaje = 'Sala guardada. Queda disponible para reservas.'
+
+
+class EspacioUpdateView(FormularioCRUDMixin, UpdateView):
+    model = Espacio
+    form_class = EspacioForm
+    success_url = reverse_lazy('listado_espacios')
+    titulo = 'Editar espacio'
+    mensaje = 'Espacio guardado.'
+
+
+class EspacioDetailView(EspaciosVisiblesMixin, DetailView):
+    template_name = 'cowork/detalle_espacio.html'
+    context_object_name = 'espacio'
+
+
+class EspacioCambiarEstadoView(CambiarEstadoMixin, UpdateView):
+    model = Espacio
+    form_class = CambiarEstadoEspacioForm
+    success_url = reverse_lazy('listado_espacios')
+
+
+class EspacioDeleteView(EliminarCRUDMixin, DeleteView):
+    model = Espacio
+    success_url = reverse_lazy('listado_espacios')
+    titulo = 'Eliminar espacio'
+    descripcion = 'Solo se pueden eliminar espacios sin reservas; en otro caso, inactívalo.'
+    mensaje = 'Espacio eliminado.'
+
+
+# Reservas: cada miembro ve y gestiona las suyas; la administración, todas.
+
+
+class ReservaCRUDMixin(GestionCRUDMixin):
+    permiso = 'ver_reservas'
+
+    def get_queryset(self):
+        return ServicioReportes.buscarReservas({}, self.actor)
+
+
+class ReservaListView(ReservaCRUDMixin, ListView):
+    template_name = 'cowork/lista_reservas.html'
+
+    def get_queryset(self):
+        return super().get_queryset().order_by('inicio')
+
+
+class ReservaCreateView(FormularioCRUDMixin, CreateView):
+    permiso = 'crear_reserva'
+    model = Reserva
+    form_class = ReservaForm
+    formulario_con_actor = True
+    success_url = reverse_lazy('listado_reservas')
+    titulo = 'Crear reserva'
+    mensaje = 'Reserva guardada. Queda pendiente de confirmación.'
+
+
+class ReservaUpdateView(ReservaCRUDMixin, FormularioCRUDMixin, UpdateView):
+    permiso = 'editar_reserva'
+    form_class = ReservaForm
+    formulario_con_actor = True
+    success_url = reverse_lazy('listado_reservas')
+    titulo = 'Editar reserva'
+    mensaje = 'Reserva guardada. Queda pendiente de confirmación.'
+
+    def get_object(self, queryset=None):
+        reserva = super().get_object(queryset)
+        if reserva.estado != Reserva.Estado.PENDIENTE:
+            raise PermissionDenied('Solo se pueden editar reservas pendientes.')
+        return reserva
+
+
+class ReservaDetailView(ReservaCRUDMixin, DetailView):
+    template_name = 'cowork/detalle_reserva.html'
+    context_object_name = 'reserva'
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            historial=self.object.historial.select_related('responsable'), **kwargs,
+        )
+
+
+class ReservaDeleteView(ReservaCRUDMixin, EliminarCRUDMixin, DeleteView):
+    permiso = 'eliminar_reserva'
+    success_url = reverse_lazy('listado_reservas')
+    titulo = 'Eliminar reserva'
+    descripcion = 'Se borran la reserva y su historial de estados. Solo se pueden eliminar reservas pendientes o canceladas.'
+    mensaje = 'Reserva eliminada.'
+
+
+# Usuarios
+
+
+class UsuarioListView(GestionCRUDMixin, ListView):
+    permiso = 'gestionar_usuarios'
+    queryset = Usuario.objects.select_related('cuenta').annotate(total_reservas=Count('reservas'))
+    template_name = 'cowork/lista_usuarios.html'
+    ordering = ['apellido', 'nombre']
+
+
+class UsuarioFormularioMixin(FormularioCRUDMixin):
+    permiso = 'gestionar_usuarios'
+    model = Usuario
+    form_class = UsuarioForm
+    formulario_con_actor = True
+    success_url = reverse_lazy('listado_usuarios')
+    mensaje = 'Usuario guardado.'
+
+    def guardar(self, form):
+        # UsuarioForm crea la cuenta de acceso y guarda el perfil juntos.
+        return form.save()
+
+
+class UsuarioCreateView(UsuarioFormularioMixin, CreateView):
+    titulo = 'Crear usuario'
+
+
+class UsuarioUpdateView(UsuarioFormularioMixin, UpdateView):
+    titulo = 'Editar usuario'
+
+
+class UsuarioDetailView(GestionCRUDMixin, DetailView):
+    permiso = 'gestionar_usuarios'
+    queryset = Usuario.objects.select_related('cuenta').annotate(total_reservas=Count('reservas'))
+    template_name = 'cowork/detalle_usuario.html'
+    context_object_name = 'usuario'
+
+
+class UsuarioCambiarEstadoView(CambiarEstadoMixin, UpdateView):
+    permiso = 'gestionar_usuarios'
+    model = Usuario
+    form_class = CambiarEstadoUsuarioForm
+    success_url = reverse_lazy('listado_usuarios')
+
+
+class UsuarioDeleteView(EliminarCRUDMixin, DeleteView):
+    permiso = 'gestionar_usuarios'
+    model = Usuario
+    success_url = reverse_lazy('listado_usuarios')
+    titulo = 'Eliminar usuario'
+    descripcion = (
+        'Se borran el perfil y su cuenta de acceso. Solo se pueden eliminar usuarios sin reservas '
+        'ni acciones registradas; en otro caso, deshabilítalo.'
+    )
+    mensaje = 'Usuario eliminado.'

@@ -38,6 +38,48 @@ urlpatterns = [
         name='logout',
     ),
     path(
+        'lista-usuarios/', views.UsuarioListView.as_view(),
+        name='lista_usuarios',
+    ),
+    path(
+        'lista-reservas/', views.ReservaListView.as_view(),
+        name='lista_reservas',
+    ),
+    # CRUD manual con vistas genéricas (ListView, CreateView, UpdateView, DetailView, DeleteView).
+    path('sedes/listado_sedes/', views.SedeListView.as_view(), name='listado_sedes'),
+    path('sedes/crear_sede/', views.SedeCreateView.as_view(), name='crear_sede'),
+    path('sedes/<int:pk>/actualizar_sede/', views.SedeUpdateView.as_view(), name='actualizar_sede'),
+    path('sedes/<int:pk>/detalle_sede/', views.SedeDetailView.as_view(), name='detalle_sede'),
+    path('sedes/<int:pk>/cambiar_estado_sede/', views.SedeCambiarEstadoView.as_view(), name='cambiar_estado_sede'),
+    path('sedes/<int:pk>/eliminar_sede/', views.SedeDeleteView.as_view(), name='eliminar_sede'),
+
+    path('tipos-espacio/listado_tipos_espacio/', views.TipoEspacioListView.as_view(), name='listado_tipos_espacio'),
+    path('tipos-espacio/crear_tipo_espacio/', views.TipoEspacioCreateView.as_view(), name='crear_tipo_espacio'),
+    path('tipos-espacio/<int:pk>/actualizar_tipo_espacio/', views.TipoEspacioUpdateView.as_view(), name='actualizar_tipo_espacio'),
+    path('tipos-espacio/<int:pk>/detalle_tipo_espacio/', views.TipoEspacioDetailView.as_view(), name='detalle_tipo_espacio'),
+    path('tipos-espacio/<int:pk>/eliminar_tipo_espacio/', views.TipoEspacioDeleteView.as_view(), name='eliminar_tipo_espacio'),
+
+    path('espacios/listado_espacios/', views.EspacioListView.as_view(), name='listado_espacios'),
+    path('espacios/crear_espacio/', views.EspacioCreateView.as_view(), name='crear_espacio'),
+    path('espacios/crear_sala/', views.SalaCreateView.as_view(), name='crear_sala'),
+    path('espacios/<int:pk>/actualizar_espacio/', views.EspacioUpdateView.as_view(), name='actualizar_espacio'),
+    path('espacios/<int:pk>/detalle_espacio/', views.EspacioDetailView.as_view(), name='detalle_espacio'),
+    path('espacios/<int:pk>/cambiar_estado_espacio/', views.EspacioCambiarEstadoView.as_view(), name='cambiar_estado_espacio'),
+    path('espacios/<int:pk>/eliminar_espacio/', views.EspacioDeleteView.as_view(), name='eliminar_espacio'),
+
+    path('reservas/listado_reservas/', views.ReservaListView.as_view(), name='listado_reservas'),
+    path('reservas/crear_reserva/', views.ReservaCreateView.as_view(), name='crear_reserva'),
+    path('reservas/<int:pk>/actualizar_reserva/', views.ReservaUpdateView.as_view(), name='actualizar_reserva'),
+    path('reservas/<int:pk>/detalle_reserva/', views.ReservaDetailView.as_view(), name='detalle_reserva'),
+    path('reservas/<int:pk>/eliminar_reserva/', views.ReservaDeleteView.as_view(), name='eliminar_reserva'),
+
+    path('usuarios/listado_usuarios/', views.UsuarioListView.as_view(), name='listado_usuarios'),
+    path('usuarios/crear_usuario/', views.UsuarioCreateView.as_view(), name='crear_usuario'),
+    path('usuarios/<int:pk>/actualizar_usuario/', views.UsuarioUpdateView.as_view(), name='actualizar_usuario'),
+    path('usuarios/<int:pk>/detalle_usuario/', views.UsuarioDetailView.as_view(), name='detalle_usuario'),
+    path('usuarios/<int:pk>/cambiar_estado_usuario/', views.UsuarioCambiarEstadoView.as_view(), name='cambiar_estado_usuario'),
+    path('usuarios/<int:pk>/eliminar_usuario/', views.UsuarioDeleteView.as_view(), name='eliminar_usuario'),
+    path(
         'usuarios/', views.UsuarioPantallaViewSet.as_view({'get': 'list'}),
         name='usuarios',
     ),
