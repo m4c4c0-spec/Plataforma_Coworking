@@ -38,7 +38,8 @@ class DescargaReportesTests(DatosCoworkTests):
 
     def test_pantalla_muestra_errores_de_validacion(self):
         self.client.force_login(self.admin.cuenta)
-        anterior = (self.inicio - timedelta(days=1)).date().isoformat()
+        # Fecha local, igual que self.fecha: con .date() en UTC la prueba fallaba de 21:00 a 24:00 de Chile.
+        anterior = (timezone.localdate(self.inicio) - timedelta(days=1)).isoformat()
         respuesta = self.client.get(reverse('reportes'), self.parametros(hasta=anterior))
         self.assertContains(respuesta, 'La fecha final no puede ser anterior a la inicial.')
         respuesta = self.client.get(reverse('reportes'), self.parametros(tipo='diario', desde=''))
