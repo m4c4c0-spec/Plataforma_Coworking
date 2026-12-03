@@ -1,0 +1,1018 @@
+[
+    {
+        "model": "cowork.reserva",
+        "pk": 114,
+        "fields": {
+            "usuario": 102,
+            "espacio": 101,
+            "inicio": "2026-11-24T13:00:00Z",
+            "fin": "2026-11-24T16:00:00Z",
+            "cantidad_personas": 6,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-16T13:00:00Z",
+            "observaciones": "Reunión de cierre de trimestre.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-16T13:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 115,
+        "fields": {
+            "usuario": 103,
+            "espacio": 101,
+            "inicio": "2026-12-01T15:00:00Z",
+            "fin": "2026-12-01T17:00:00Z",
+            "cantidad_personas": 4,
+            "estado": "pendiente",
+            "fecha_creacion": "2026-10-20T14:00:00Z",
+            "observaciones": "Demo de producto con proveedor.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-20T14:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 116,
+        "fields": {
+            "usuario": 104,
+            "espacio": 101,
+            "inicio": "2026-12-08T11:00:00Z",
+            "fin": "2026-12-08T13:00:00Z",
+            "cantidad_personas": 8,
+            "estado": "pendiente",
+            "fecha_creacion": "2026-10-22T10:00:00Z",
+            "observaciones": "Capacitación del equipo comercial.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-22T10:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 117,
+        "fields": {
+            "usuario": 102,
+            "espacio": 102,
+            "inicio": "2026-11-12T14:00:00Z",
+            "fin": "2026-11-12T15:00:00Z",
+            "cantidad_personas": 3,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-14T11:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-14T11:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 118,
+        "fields": {
+            "usuario": 103,
+            "espacio": 102,
+            "inicio": "2026-11-18T19:00:00Z",
+            "fin": "2026-11-18T20:00:00Z",
+            "cantidad_personas": 2,
+            "estado": "pendiente",
+            "fecha_creacion": "2026-10-18T16:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-18T16:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 119,
+        "fields": {
+            "usuario": 102,
+            "espacio": 103,
+            "inicio": "2026-11-26T10:00:00Z",
+            "fin": "2026-11-26T18:00:00Z",
+            "cantidad_personas": 5,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-12T09:00:00Z",
+            "observaciones": "Sprint de diseño del equipo.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-12T09:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 120,
+        "fields": {
+            "usuario": 104,
+            "espacio": 103,
+            "inicio": "2026-12-03T15:00:00Z",
+            "fin": "2026-12-03T17:00:00Z",
+            "cantidad_personas": 3,
+            "estado": "pendiente",
+            "fecha_creacion": "2026-10-24T15:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-24T15:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 121,
+        "fields": {
+            "usuario": 103,
+            "espacio": 104,
+            "inicio": "2026-11-30T09:00:00Z",
+            "fin": "2026-11-30T18:00:00Z",
+            "cantidad_personas": 12,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-15T10:00:00Z",
+            "observaciones": "Jornada de trabajo del equipo.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-15T10:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 122,
+        "fields": {
+            "usuario": 102,
+            "espacio": 104,
+            "inicio": "2026-12-04T09:00:00Z",
+            "fin": "2026-12-04T14:00:00Z",
+            "cantidad_personas": 8,
+            "estado": "pendiente",
+            "fecha_creacion": "2026-10-21T09:30:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-21T09:30:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 123,
+        "fields": {
+            "usuario": 104,
+            "espacio": 104,
+            "inicio": "2026-12-10T15:00:00Z",
+            "fin": "2026-12-10T21:00:00Z",
+            "cantidad_personas": 10,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-19T17:00:00Z",
+            "observaciones": "Encuentro de freelancers.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-19T17:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 124,
+        "fields": {
+            "usuario": 104,
+            "espacio": 105,
+            "inicio": "2026-11-06T10:00:00Z",
+            "fin": "2026-11-06T10:30:00Z",
+            "cantidad_personas": 1,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-13T10:00:00Z",
+            "observaciones": "Llamada con cliente internacional.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-13T10:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 125,
+        "fields": {
+            "usuario": 102,
+            "espacio": 105,
+            "inicio": "2026-11-06T11:00:00Z",
+            "fin": "2026-11-06T11:30:00Z",
+            "cantidad_personas": 1,
+            "estado": "pendiente",
+            "fecha_creacion": "2026-10-17T14:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-17T14:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 126,
+        "fields": {
+            "usuario": 103,
+            "espacio": 105,
+            "inicio": "2026-12-02T17:00:00Z",
+            "fin": "2026-12-02T18:00:00Z",
+            "cantidad_personas": 1,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-16T15:30:00Z",
+            "observaciones": "Entrevista de selección.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-16T15:30:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 127,
+        "fields": {
+            "usuario": 102,
+            "espacio": 106,
+            "inicio": "2026-11-14T18:00:00Z",
+            "fin": "2026-11-14T22:00:00Z",
+            "cantidad_personas": 25,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-10T10:00:00Z",
+            "observaciones": "Meetup de comunidad tech.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-10T10:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 128,
+        "fields": {
+            "usuario": 104,
+            "espacio": 106,
+            "inicio": "2026-12-09T20:00:00Z",
+            "fin": "2026-12-09T23:00:00Z",
+            "cantidad_personas": 15,
+            "estado": "pendiente",
+            "fecha_creacion": "2026-10-23T19:00:00Z",
+            "observaciones": "Noche de networking.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-23T19:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 129,
+        "fields": {
+            "usuario": 102,
+            "espacio": 101,
+            "inicio": "2026-12-15T16:00:00Z",
+            "fin": "2026-12-15T18:00:00Z",
+            "cantidad_personas": 5,
+            "estado": "pendiente",
+            "fecha_creacion": "2026-10-25T10:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-25T10:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 130,
+        "fields": {
+            "usuario": 103,
+            "espacio": 103,
+            "inicio": "2026-12-17T09:00:00Z",
+            "fin": "2026-12-17T12:00:00Z",
+            "cantidad_personas": 4,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-22T11:00:00Z",
+            "observaciones": "Revisión de contratos.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-22T11:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 131,
+        "fields": {
+            "usuario": 102,
+            "espacio": 106,
+            "inicio": "2026-12-11T19:00:00Z",
+            "fin": "2026-12-11T22:00:00Z",
+            "cantidad_personas": 20,
+            "estado": "confirmada",
+            "fecha_creacion": "2026-10-20T18:00:00Z",
+            "observaciones": "Presentación de fin de año.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-20T18:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 132,
+        "fields": {
+            "usuario": 103,
+            "espacio": 101,
+            "inicio": "2026-10-20T12:00:00Z",
+            "fin": "2026-10-20T14:00:00Z",
+            "cantidad_personas": 4,
+            "estado": "finalizada",
+            "fecha_creacion": "2026-10-10T12:00:00Z",
+            "observaciones": "Reunión con inversionistas.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-10T12:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 133,
+        "fields": {
+            "usuario": 102,
+            "espacio": 104,
+            "inicio": "2026-10-22T09:00:00Z",
+            "fin": "2026-10-22T17:00:00Z",
+            "cantidad_personas": 15,
+            "estado": "finalizada",
+            "fecha_creacion": "2026-10-06T09:00:00Z",
+            "observaciones": "Hackathon interno.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-06T09:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 134,
+        "fields": {
+            "usuario": 104,
+            "espacio": 103,
+            "inicio": "2026-10-23T14:00:00Z",
+            "fin": "2026-10-23T16:00:00Z",
+            "cantidad_personas": 3,
+            "estado": "finalizada",
+            "fecha_creacion": "2026-10-13T14:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-13T14:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 135,
+        "fields": {
+            "usuario": 103,
+            "espacio": 106,
+            "inicio": "2026-10-09T20:00:00Z",
+            "fin": "2026-10-09T23:00:00Z",
+            "cantidad_personas": 30,
+            "estado": "finalizada",
+            "fecha_creacion": "2026-09-25T18:00:00Z",
+            "observaciones": "Charla abierta de emprendimiento.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-09-25T18:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 136,
+        "fields": {
+            "usuario": 102,
+            "espacio": 102,
+            "inicio": "2026-10-26T18:00:00Z",
+            "fin": "2026-10-26T19:00:00Z",
+            "cantidad_personas": 2,
+            "estado": "finalizada",
+            "fecha_creacion": "2026-10-16T17:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-10-16T17:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 137,
+        "fields": {
+            "usuario": 104,
+            "espacio": 104,
+            "inicio": "2026-10-12T09:00:00Z",
+            "fin": "2026-10-12T12:00:00Z",
+            "cantidad_personas": 6,
+            "estado": "cancelada",
+            "fecha_creacion": "2026-09-30T10:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "Feriado administrativo en la sede.",
+            "updated_at": "2026-09-30T10:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 138,
+        "fields": {
+            "usuario": 103,
+            "espacio": 105,
+            "inicio": "2026-10-06T15:00:00Z",
+            "fin": "2026-10-06T15:30:00Z",
+            "cantidad_personas": 1,
+            "estado": "cancelada",
+            "fecha_creacion": "2026-09-28T15:00:00Z",
+            "observaciones": "",
+            "motivo_cancelacion": "La entrevista se realizó en línea.",
+            "updated_at": "2026-09-28T15:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.reserva",
+        "pk": 139,
+        "fields": {
+            "usuario": 105,
+            "espacio": 104,
+            "inicio": "2026-10-02T10:00:00Z",
+            "fin": "2026-10-02T12:00:00Z",
+            "cantidad_personas": 2,
+            "estado": "finalizada",
+            "fecha_creacion": "2026-09-20T12:00:00Z",
+            "observaciones": "Trabajo remoto del equipo.",
+            "motivo_cancelacion": "",
+            "updated_at": "2026-09-20T12:00:00Z"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 129,
+        "fields": {
+            "reserva": 114,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-16T13:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 130,
+        "fields": {
+            "reserva": 115,
+            "responsable": 103,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-20T14:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 131,
+        "fields": {
+            "reserva": 116,
+            "responsable": 104,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-22T10:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 132,
+        "fields": {
+            "reserva": 117,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-14T11:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 133,
+        "fields": {
+            "reserva": 118,
+            "responsable": 103,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-18T16:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 134,
+        "fields": {
+            "reserva": 119,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-12T09:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 135,
+        "fields": {
+            "reserva": 120,
+            "responsable": 104,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-24T15:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 136,
+        "fields": {
+            "reserva": 121,
+            "responsable": 103,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-15T10:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 137,
+        "fields": {
+            "reserva": 122,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-21T09:30:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 138,
+        "fields": {
+            "reserva": 123,
+            "responsable": 104,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-19T17:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 139,
+        "fields": {
+            "reserva": 124,
+            "responsable": 104,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-13T10:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 140,
+        "fields": {
+            "reserva": 125,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-17T14:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 141,
+        "fields": {
+            "reserva": 126,
+            "responsable": 103,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-16T15:30:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 142,
+        "fields": {
+            "reserva": 127,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-10T10:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 143,
+        "fields": {
+            "reserva": 128,
+            "responsable": 104,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-23T19:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 144,
+        "fields": {
+            "reserva": 129,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-25T10:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 145,
+        "fields": {
+            "reserva": 130,
+            "responsable": 103,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-22T11:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 146,
+        "fields": {
+            "reserva": 131,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-20T18:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 147,
+        "fields": {
+            "reserva": 132,
+            "responsable": 103,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-10T12:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 148,
+        "fields": {
+            "reserva": 133,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-06T09:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 149,
+        "fields": {
+            "reserva": 134,
+            "responsable": 104,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-13T14:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 150,
+        "fields": {
+            "reserva": 135,
+            "responsable": 103,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-09-25T18:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 151,
+        "fields": {
+            "reserva": 136,
+            "responsable": 102,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-10-16T17:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 152,
+        "fields": {
+            "reserva": 137,
+            "responsable": 104,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-09-30T10:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 153,
+        "fields": {
+            "reserva": 138,
+            "responsable": 103,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-09-28T15:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 154,
+        "fields": {
+            "reserva": 139,
+            "responsable": 105,
+            "estado_anterior": "",
+            "estado_nuevo": "pendiente",
+            "fecha_cambio": "2026-09-20T12:00:00Z",
+            "motivo": "Creación de la reserva"
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 155,
+        "fields": {
+            "reserva": 114,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-17T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 156,
+        "fields": {
+            "reserva": 117,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-15T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 157,
+        "fields": {
+            "reserva": 119,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-13T12:30:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 158,
+        "fields": {
+            "reserva": 121,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-16T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 159,
+        "fields": {
+            "reserva": 123,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-20T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 160,
+        "fields": {
+            "reserva": 124,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-14T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 161,
+        "fields": {
+            "reserva": 126,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-17T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 162,
+        "fields": {
+            "reserva": 127,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-11T13:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 163,
+        "fields": {
+            "reserva": 130,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-23T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 164,
+        "fields": {
+            "reserva": 131,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-21T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 165,
+        "fields": {
+            "reserva": 132,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-11T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 166,
+        "fields": {
+            "reserva": 132,
+            "responsable": 101,
+            "estado_anterior": "confirmada",
+            "estado_nuevo": "finalizada",
+            "fecha_cambio": "2026-10-20T14:30:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 167,
+        "fields": {
+            "reserva": 133,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-07T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 168,
+        "fields": {
+            "reserva": 133,
+            "responsable": 101,
+            "estado_anterior": "confirmada",
+            "estado_nuevo": "finalizada",
+            "fecha_cambio": "2026-10-22T17:30:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 169,
+        "fields": {
+            "reserva": 134,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-14T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 170,
+        "fields": {
+            "reserva": 134,
+            "responsable": 101,
+            "estado_anterior": "confirmada",
+            "estado_nuevo": "finalizada",
+            "fecha_cambio": "2026-10-23T16:30:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 171,
+        "fields": {
+            "reserva": 135,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-09-26T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 172,
+        "fields": {
+            "reserva": 135,
+            "responsable": 101,
+            "estado_anterior": "confirmada",
+            "estado_nuevo": "finalizada",
+            "fecha_cambio": "2026-10-09T23:30:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 173,
+        "fields": {
+            "reserva": 136,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-10-17T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 174,
+        "fields": {
+            "reserva": 136,
+            "responsable": 101,
+            "estado_anterior": "confirmada",
+            "estado_nuevo": "finalizada",
+            "fecha_cambio": "2026-10-26T19:30:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 175,
+        "fields": {
+            "reserva": 137,
+            "responsable": 104,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "cancelada",
+            "fecha_cambio": "2026-10-05T12:00:00Z",
+            "motivo": "Feriado administrativo en la sede."
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 176,
+        "fields": {
+            "reserva": 138,
+            "responsable": 103,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "cancelada",
+            "fecha_cambio": "2026-10-02T10:00:00Z",
+            "motivo": "La entrevista se realizó en línea."
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 177,
+        "fields": {
+            "reserva": 139,
+            "responsable": 101,
+            "estado_anterior": "pendiente",
+            "estado_nuevo": "confirmada",
+            "fecha_cambio": "2026-09-21T12:00:00Z",
+            "motivo": ""
+        }
+    },
+    {
+        "model": "cowork.historialestadoreserva",
+        "pk": 178,
+        "fields": {
+            "reserva": 139,
+            "responsable": 101,
+            "estado_anterior": "confirmada",
+            "estado_nuevo": "finalizada",
+            "fecha_cambio": "2026-10-02T12:30:00Z",
+            "motivo": ""
+        }
+    }
+]
