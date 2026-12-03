@@ -73,9 +73,25 @@ y `sudo systemctl start mariadb`; en Windows el instalador oficial de MariaDB 11
 o MySQL 8.4 LTS, o WampServer. **XAMPP no sirve**: incluye MariaDB 10.4, más antigua
 de lo que exige Django 6.1. Para comprobar la versión ejecuta `SELECT VERSION();`.
 
-Abre la consola SQL como administrador (`sudo mariadb`, `mysql -u root -p`, HeidiSQL
-o phpMyAdmin) y crea la base y un usuario exclusivo. Usa los mismos valores que
-pondrás en `.env` y reemplaza la contraseña del ejemplo:
+Crea la base y un usuario exclusivo con los dos scripts de la carpeta `db/`,
+ejecutados como administrador del servidor y en este orden:
+
+| Script | Qué hace |
+| --- | --- |
+| `db/01_crear_base.sql` | Crea la base `plataforma_coworking_local` en `utf8mb4` |
+| `db/02_crear_usuario_permisos.sql` | Crea el usuario `coworking_local` y le da permisos solo sobre su base y la base de pruebas |
+
+Antes de ejecutar el segundo, reemplaza `REEMPLAZA_CON_TU_CONTRASENA` por el
+`PASSWORD` de `.env`. Ambos se pueden ejecutar de nuevo sin error.
+
+```bash
+sudo mariadb < db/01_crear_base.sql
+sudo mariadb < db/02_crear_usuario_permisos.sql
+# o bien: mysql -u root -p < db/01_crear_base.sql (y lo mismo con el segundo)
+```
+
+También puedes pegar su contenido en la consola SQL (`sudo mariadb`,
+`mysql -u root -p`, HeidiSQL o phpMyAdmin). Este es el SQL que ejecutan:
 
 ```sql
 CREATE DATABASE plataforma_coworking_local
@@ -257,8 +273,8 @@ genera eventos de auditoría.
 
 ### Datos de demostración (opcional)
 
-Para probar el flujo completo sin crear registros a mano, hay tres fixtures más
-con usuarios, espacios y reservas de ejemplo:
+Para probar el flujo completo sin crear registros a mano, hay más fixtures con
+usuarios, espacios y reservas de ejemplo:
 
 ```bash
 python manage.py loaddata sedes tipos_espacio usuarios_demo espacios_demo reservas_demo
@@ -266,9 +282,18 @@ python manage.py loaddata sedes tipos_espacio usuarios_demo espacios_demo reserv
 
 | Archivo | Contenido |
 | --- | --- |
-| `usuarios_demo.json` | 5 cuentas de Django con su perfil `Usuario` |
+| `usuarios_demo.json` | 5 cuentas de acceso (`cowork.Cuenta`) con su perfil `Usuario` |
 | `espacios_demo.json` | 8 espacios en las 4 sedes: disponibles, uno en mantenimiento y uno inactivo |
 | `reservas_demo.json` | 12 reservas en los 4 estados, con su historial de estados |
+| `reservas_adicionales.json` | 26 reservas más (pks 114 y siguientes) en los 4 estados, con su historial (pks 129 y siguientes) |
+
+El último archivo sirve para poblar la base con más filas y probar los listados
+con DataTables (`/lista-usuarios/` y `/lista-reservas/`); cárgalo después de los
+demás y solo en bases de desarrollo:
+
+```bash
+python manage.py loaddata reservas_adicionales
+```
 
 Todas las cuentas usan la contraseña **`Coworking-Demo-2026`** (guardada cifrada en el JSON):
 
@@ -628,8 +653,101 @@ El formulario de usuario crea también su cuenta de acceso. Las contraseñas se 
 | `/reservas/<id>/finalizar/` | Finalizar mediante POST | Administrador |
 | `/reservas/<id>/eliminar/` | Eliminar una reserva pendiente o cancelada | Titular o administrador |
 | `/reportes/` | Descargar reportes en PDF o Excel | Administrador |
+| `/lista-usuarios/` | Listado de usuarios con DataTables y filtro por fecha de registro | Administrador |
+| `/lista-reservas/` | Listado de reservas con DataTables y filtro por fecha de inicio | Miembro: propias; administrador: todas |
 
 Las pantallas incluyen protección CSRF. Los formularios de baja y de eliminación muestran una confirmación; solo POST modifica datos. El botón **Eliminar** aparece solo cuando el registro se puede eliminar; si otra acción lo impide entre tanto, la pantalla muestra el motivo. El miembro no puede cambiar el titular de su reserva ni acceder a reservas ajenas. Las observaciones privadas del espacio se muestran únicamente al administrador.
+
+### CRUD manual con vistas genéricas
+
+Además de las pantallas anteriores, cada modelo tiene un CRUD hecho con las
+vistas genéricas de Django, como indica la guía: `ListView`, `CreateView`,
+`UpdateView`, `DetailView` y `DeleteView`, más una vista de cambio de estado
+(`UpdateView` con un formulario `CambiarEstado…Form`) para habilitar o
+deshabilitar un registro sin eliminarlo. Se llega desde el enlace **CRUD manual**
+del menú.
+
+| Modelo | Listado | Crear | Editar | Detalle | Cambiar estado | Eliminar |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sede | `/sedes/listado_sedes/` | `/sedes/crear_sede/` | `/sedes/<id>/actualizar_sede/` | `/sedes/<id>/detalle_sede/` | `/sedes/<id>/cambiar_estado_sede/` | `/sedes/<id>/eliminar_sede/` |
+| Tipo de espacio | `/tipos-espacio/listado_tipos_espacio/` | `/tipos-espacio/crear_tipo_espacio/` | `/tipos-espacio/<id>/actualizar_tipo_espacio/` | `/tipos-espacio/<id>/detalle_tipo_espacio/` | No tiene estado | `/tipos-espacio/<id>/eliminar_tipo_espacio/` |
+| Espacio | `/espacios/listado_espacios/` | `/espacios/crear_espacio/` y `/espacios/crear_sala/` | `/espacios/<id>/actualizar_espacio/` | `/espacios/<id>/detalle_espacio/` | `/espacios/<id>/cambiar_estado_espacio/` | `/espacios/<id>/eliminar_espacio/` |
+| Reserva | `/reservas/listado_reservas/` | `/reservas/crear_reserva/` | `/reservas/<id>/actualizar_reserva/` | `/reservas/<id>/detalle_reserva/` | Confirmar, cancelar y finalizar siguen en `/reservas/<id>/` | `/reservas/<id>/eliminar_reserva/` |
+| Usuario | `/usuarios/listado_usuarios/` | `/usuarios/crear_usuario/` | `/usuarios/<id>/actualizar_usuario/` | `/usuarios/<id>/detalle_usuario/` | `/usuarios/<id>/cambiar_estado_usuario/` | `/usuarios/<id>/eliminar_usuario/` |
+
+El nombre de cada ruta es el último tramo de su URL (`listado_sedes`,
+`crear_sede`, `actualizar_sede`, …). Todas las vistas heredan de
+`LoginRequiredMixin` y comprueban el permiso del perfil: sedes, tipos y usuarios
+son de administración; un miembro ve los espacios disponibles y solo sus
+reservas. Guardan con `guardar(actor)` y borran con `eliminar(actor)`, por lo que
+aplican las mismas reglas y la misma auditoría que la API y el admin. El cambio
+de estado solo acepta `POST`. `/espacios/crear_sala/` usa `SalaForm`: solo ofrece
+tipos «Sala…» y sedes activas.
+
+Los listados nuevos activan DataTables desde `cowork/static/cowork/js/listados.js`,
+porque la política CSP del proyecto solo permite scripts servidos como archivos
+estáticos.
+
+#### Modelos que no tienen CRUD web propio
+
+De los nueve modelos del proyecto, solo cinco cuentan con las cinco vistas
+genéricas, puesto que los otros cuatro no representan datos que una persona deba
+crear, editar o borrar desde un formulario.
+
+En primer lugar, `HistorialEstadoReserva` y `EventoAuditoria` los escribe la propia
+aplicación cada vez que una reserva cambia de estado o que se guarda o elimina un
+registro. Por consiguiente, permitir que se modifiquen a mano les quitaría su
+valor como respaldo de lo ocurrido; por eso solo se consultan, ya sea en el
+detalle de cada reserva o mediante la API de solo lectura
+(`/cowork/historial-reservas/` y `/cowork/eventos-auditoria/`).
+
+En segundo lugar, `Administrador` no tiene tabla propia, dado que es un modelo
+*proxy* de `Usuario` que agrupa a los usuarios con rol Administrador. En
+consecuencia, se gestiona desde el mismo CRUD de usuarios y un CRUD aparte solo
+duplicaría esas pantallas.
+
+Por último, `Cuenta` es el modelo de autenticación de Django y no una entidad del
+negocio. Así pues, se crea junto con el perfil desde el CRUD de usuarios o desde
+`/registro/`, mientras que la contraseña se cambia o se recupera con las vistas de
+`/accounts/`.
+
+### Formularios, rutas visibles y registros del servidor
+
+Todos los formularios están en `cowork/forms.py`. Los de creación y edición son
+`ModelForm`, declaran sus campos en `fields` y definen un widget por campo con
+sus atributos HTML (`class` de Bootstrap, `placeholder`, `rows`).
+
+Las pantallas de gestión muestran bajo el menú la ruta actual
+(`Ruta: /sedes/listado_sedes/`).
+
+La consola del servidor registra, junto a las peticiones de `runserver`, cada
+inicio y cierre de sesión, intento fallido de ingreso, registro de cuenta y cada
+alta, edición, cambio de estado y eliminación del CRUD manual, por ejemplo
+`CRUD: "admin" guardó sede #5 (POST /sedes/crear_sede/)`. Se configura en el
+bloque `LOGGING` de `drf/settings.py`; nunca se escriben contraseñas.
+
+### Modelo de usuario propio e inicio de sesión de Django
+
+`cowork.Cuenta` extiende `AbstractUser` (agrega `telefono`) y es el modelo de
+usuario del proyecto: `AUTH_USER_MODEL = 'cowork.Cuenta'` en `drf/settings.py`.
+Se registra en el admin con `UserAdmin`. El perfil `Usuario` (rol, estado y
+auditoría) sigue enlazado a su cuenta con el campo `cuenta`.
+
+| Ruta | Función |
+| --- | --- |
+| `/login/` y `/accounts/login/` | Inicio de sesión con `LoginView` y la plantilla `registration/login.html` |
+| `/logout/` | Cierre de sesión mediante POST |
+| `/accounts/password_reset/` | Recuperación de contraseña; el correo se imprime en la consola del servidor |
+| `/registro/` | Registro público con `UserCreationForm`: crea la cuenta y su perfil con rol Miembro |
+
+`/ingresar/` y `/salir/` siguen funcionando y usan la misma plantilla. La sesión
+se guarda en la base de datos, dura 1 hora (`SESSION_COOKIE_AGE = 3600`) y expira
+al cerrar el navegador (`SESSION_EXPIRE_AT_BROWSER_CLOSE = True`).
+
+El modelo de usuario propio se crea en la primera migración de la app. Una base
+creada antes de este cambio (con la tabla `auth_user`) no se puede migrar en el
+lugar: hay que crear la base de nuevo, ejecutar `python manage.py migrate` y
+volver a cargar los datos.
 
 ### Reglas del negocio
 
