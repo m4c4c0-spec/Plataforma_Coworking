@@ -560,38 +560,6 @@ Archivos principales: `cowork/views.py`, `cowork/serializer.py`,
 `cowork/urls.py` y `drf/urls.py`.
 Referencia: [ViewSets de Django REST Framework](https://www.django-rest-framework.org/api-guide/viewsets/).
 
-## Rutas disponibles
-
-| URL | Vista | Plantilla | Resultado |
-| --- | --- | --- | --- |
-| `/` | `bienvenida` | `cowork/bienvenida.html` | Página de bienvenida |
-| `/inicio/` | `inicio` | `cowork/inicio.html` | Página principal |
-| `/admin/` | `admin.site.urls` | Django Admin | CRUD de los modelos con las mismas reglas y auditoría |
-| Cualquier URL inexistente | `Error404ViewSet.retrieve` | `cowork/404.html` | Error HTTP 404 personalizado |
-
-El botón **Entrar a la plataforma** utiliza el nombre de la ruta `inicio` para navegar desde la bienvenida hasta `/inicio/`.
-
-Las páginas `bienvenida` e `inicio` son funciones, como en la guía; el resto de
-las vistas HTTP propias de la aplicación están agrupadas en ViewSets dentro de
-`cowork/views.py`. `SedePantallaViewSet`, `TipoEspacioPantallaViewSet`,
-`UsuarioPantallaViewSet`, `EspacioPantallaViewSet`, `ReservaPantallaViewSet` y
-`ReportePantallaViewSet` reúnen los listados, formularios y acciones de las
-pantallas HTML.
-
-Las APIs JSON (`/cowork/` y `/api/mysql/`) usan `DefaultRouter`. Las pantallas HTML
-declaran sus rutas con `path()`, porque sus URLs (`nuevo/`, `editar/`, `desactivar/`)
-y sus nombres (`usuario_crear`, `espacio_editar`, etc.) son los que usan las
-plantillas y las redirecciones; un router genera otro formato de URLs pensado
-para APIs. Cada ruta indica el método HTTP y la acción del ViewSet mediante
-`as_view()` y los identificadores utilizan el conversor `<int:pk>`.
-
-Los listados y detalles permiten `GET` y `HEAD`. Crear, editar, cancelar y
-desactivar permiten `GET` para mostrar el formulario y `POST` para guardarlo;
-confirmar y finalizar requieren `POST`. `AutenticacionViewSet` agrupa `/ingresar/`
-y `/salir/`, reutilizando las vistas de Django para conservar la sesión, la
-protección CSRF y la validación de las redirecciones. Las pantallas protegidas
-siguen enviando al formulario de acceso a quienes no han iniciado sesión.
-
 ## Modelos y CRUD de coworking
 
 El modelo de negocio incluye `Usuario`, `Espacio`, `Reserva`, `HistorialEstadoReserva` y `EventoAuditoria`. `ServicioReportes` es un servicio de consultas en `cowork/services.py`, no una tabla. Se conservan los catálogos `Sede` y `TipoEspacio`: cada espacio pertenece a una sede y a un tipo. También se mantiene `cantidad_personas` para validar la capacidad de las reservas.
@@ -664,7 +632,7 @@ Además de las pantallas anteriores, cada modelo tiene un CRUD hecho con las
 vistas genéricas de Django, como indica la guía: `ListView`, `CreateView`,
 `UpdateView`, `DetailView` y `DeleteView`, más una vista de cambio de estado
 (`UpdateView` con un formulario `CambiarEstado…Form`) para habilitar o
-deshabilitar un registro sin eliminarlo. Se llega desde el enlace **CRUD manual**
+deshabilitar un registro sin eliminarlo. Se llega desde el enlace **Listado de Espacios**
 del menú.
 
 | Modelo | Listado | Crear | Editar | Detalle | Cambiar estado | Eliminar |
@@ -711,14 +679,11 @@ negocio. Así pues, se crea junto con el perfil desde el CRUD de usuarios o desd
 `/registro/`, mientras que la contraseña se cambia o se recupera con las vistas de
 `/accounts/`.
 
-### Formularios, rutas visibles y registros del servidor
+### Formularios y registros del servidor
 
 Todos los formularios están en `cowork/forms.py`. Los de creación y edición son
 `ModelForm`, declaran sus campos en `fields` y definen un widget por campo con
 sus atributos HTML (`class` de Bootstrap, `placeholder`, `rows`).
-
-Las pantallas de gestión muestran bajo el menú la ruta actual
-(`Ruta: /sedes/listado_sedes/`).
 
 La consola del servidor registra, junto a las peticiones de `runserver`, cada
 inicio y cierre de sesión, intento fallido de ingreso, registro de cuenta y cada

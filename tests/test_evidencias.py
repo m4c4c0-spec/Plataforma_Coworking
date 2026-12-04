@@ -29,17 +29,6 @@ class NavegacionYRutasVisiblesTests(DatosCoworkTests):
         self.assertContains(respuesta, fila)
         self.assertContains(self.client.get(fila), reverse('listado_sedes'))
 
-    def test_cada_pantalla_muestra_su_url(self):
-        self.client.force_login(self.admin.cuenta)
-        rutas = [
-            reverse('listado_sedes'), reverse('crear_sede'), reverse('detalle_sede', args=[self.sede.pk]),
-            reverse('actualizar_sede', args=[self.sede.pk]), reverse('eliminar_sede', args=[self.sede.pk]),
-            reverse('listado_usuarios'), reverse('listado_reservas'), reverse('reservas'),
-        ]
-        for ruta in rutas:
-            with self.subTest(ruta=ruta):
-                self.assertContains(self.client.get(ruta), f'<code>{ruta}</code>')
-
 
 class RegistrosDelServidorTests(DatosCoworkTests):
     def test_configuracion_de_registros(self):
