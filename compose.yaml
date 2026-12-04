@@ -7,16 +7,16 @@ services:
     container_name: coworking-mariadb
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: ${NAME:?Define NAME en .env}
-      MARIADB_USER: ${USER:?Define USER en .env}
-      MARIADB_PASSWORD: ${PASSWORD:?Define PASSWORD en .env}
+      MARIADB_DATABASE: ${DB_NAME:?Define DB_NAME en .env}
+      MARIADB_USER: ${DB_USER:?Define DB_USER en .env}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
     ports:
       # Solo escucha en el equipo local.
-      - "127.0.0.1:${PORT:-3306}:3306"
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
     volumes:
       - coworking-mariadb-datos:/var/lib/mysql
       # Scripts de la primera inicialización (permisos para la base de pruebas).
@@ -28,7 +28,7 @@ services:
       retries: 20
 
   # Administración visual de la base en http://127.0.0.1:8081/
-  # Se ingresa con USER y PASSWORD de .env.
+  # Se ingresa con DB_USER y DB_PASSWORD de .env.
   phpmyadmin:
     image: docker.io/library/phpmyadmin:5.2
     container_name: coworking-phpmyadmin

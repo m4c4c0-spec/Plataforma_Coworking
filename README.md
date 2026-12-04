@@ -49,12 +49,12 @@ podman compose down -v  # eliminar contenedor y datos
 ```
 
 La base y el usuario se crean solos la primera vez. Si hay otro MySQL/MariaDB
-usando el puerto 3306, detenlo o cambia `PORT` en `.env`.
+usando el puerto 3306, detenlo o cambia `DB_PORT` en `.env`.
 
 #### Administración visual con phpMyAdmin
 
 `compose.yaml` también levanta **phpMyAdmin** en <http://127.0.0.1:8081/>. Ingresa
-con `USER` y `PASSWORD` de `.env` para ver las tablas (`cowork_sede`,
+con `DB_USER` y `DB_PASSWORD` de `.env` para ver las tablas (`cowork_sede`,
 `cowork_espacio`, `cowork_reserva`, etc.), sus registros y su estructura, ejecutar
 consultas SQL o exportar la base. Si el puerto 8081 está ocupado, define
 `PHPMYADMIN_PORT` en `.env`.
@@ -82,7 +82,7 @@ ejecutados como administrador del servidor y en este orden:
 | `db/02_crear_usuario_permisos.sql` | Crea el usuario `coworking_local` y le da permisos solo sobre su base y la base de pruebas |
 
 Antes de ejecutar el segundo, reemplaza `REEMPLAZA_CON_TU_CONTRASENA` por el
-`PASSWORD` de `.env`. Ambos se pueden ejecutar de nuevo sin error.
+`DB_PASSWORD` de `.env`. Ambos se pueden ejecutar de nuevo sin error.
 
 ```bash
 sudo mariadb < db/01_crear_base.sql
@@ -145,19 +145,16 @@ cp -n .env.example .env
 chmod 600 .env
 ```
 
-Completa `SECRET_KEY` y `PASSWORD` en `.env` (ver
+Completa `SECRET_KEY` y `DB_PASSWORD` en `.env` (ver
 [Datos sensibles y archivo .env](#datos-sensibles-y-archivo-env)), levanta la base
 (ver [Base de datos MySQL/MariaDB](#base-de-datos-mysqlmariadb)) y crea las tablas:
 
 ```bash
-env -u USER podman compose up -d
-env -u USER python manage.py migrate
-env -u USER python manage.py loaddata sedes tipos_espacio
-env -u USER python manage.py createsuperuser
+podman compose up -d
+python manage.py migrate
+python manage.py loaddata sedes tipos_espacio
+python manage.py createsuperuser
 ```
-
-En Linux, `env -u USER` evita que la variable `USER` del sistema reemplace la de
-`.env` (ver [Datos sensibles y archivo .env](#datos-sensibles-y-archivo-env)).
 
 Si `.venv` ya existe y fue creado en este equipo con una versión compatible de Python, omite su creación. Un ambiente virtual de Windows no se puede reutilizar en Linux.
 
@@ -165,12 +162,12 @@ Para iniciar cada nueva sesión de desarrollo:
 
 ```bash
 cd /ruta/al/Plataforma_Coworking
-env -u USER podman compose up -d
+podman compose up -d
 source .venv/bin/activate
-env -u USER python manage.py runserver
+python manage.py runserver
 ```
 
-Abre <http://127.0.0.1:8000/>. El proyecto mantiene `DEBUG=False` y su comando `runserver` sirve los archivos estáticos durante el desarrollo. Bootstrap está incluido en el repositorio, por lo que el diseño funciona sin conexión a un CDN. `DEBUG` se lee desde `.env` y vale `False` si no lo defines.
+Abre <http://127.0.0.1:8000/>. El proyecto mantiene `DEBUG=False` y su comando `runserver` sirve los archivos estáticos durante el desarrollo. Bootstrap está incluido en el repositorio, por lo que el diseño funciona sin conexión a un CDN. `DEBUG` se lee desde `.env` (`DEBUG=False`).
 
 Detén el servidor con `Ctrl+C` y cierra la sesión del ambiente con:
 
@@ -228,7 +225,7 @@ paquetes para Python 3.12, 3.13 y 3.14 de 64 bits. No necesitas instalar un comp
 Copy-Item .env.example .env
 ```
 
-Completa `SECRET_KEY` y `PASSWORD` en `.env` (ver [Datos sensibles y archivo .env](#datos-sensibles-y-archivo-env)).
+Completa `SECRET_KEY` y `DB_PASSWORD` en `.env` (ver [Datos sensibles y archivo .env](#datos-sensibles-y-archivo-env)).
 
 ### 5. Levantar la base de datos y crear las tablas
 
@@ -350,20 +347,13 @@ SECRET_KEY='clave_generada'
 | Variable | Obligatoria | Uso |
 | --- | --- | --- |
 | `SECRET_KEY` | Sí | Clave criptográfica de Django. |
-| `DEBUG` | No | `False` por defecto; mantiene la página 404 personalizada. |
-| `NAME`, `USER` | Sí | Base y usuario de la aplicación (los mismos nombres de la guía). |
-| `PASSWORD` | Sí | Contraseña del usuario de la aplicación. |
-| `HOST`, `PORT` | No | Servidor MySQL/MariaDB; por defecto `127.0.0.1:3306`. |
+| `DEBUG` | No | `False` por defecto; el `.env` lo deja explícito. Mantiene la página 404 personalizada. |
+| `DB_NAME`, `DB_USER` | Sí | Base y usuario de la aplicación. |
+| `DB_PASSWORD` | Sí | Contraseña del usuario de la aplicación. |
+| `DB_HOST`, `DB_PORT` | No | Servidor MySQL/MariaDB; por defecto `127.0.0.1:3306`. |
 
 Si falta una variable obligatoria, Django se detiene indicando su nombre. Una
 variable definida en la terminal tiene prioridad sobre el valor de `.env`.
-
-**Linux y macOS:** el sistema ya define `USER` con el usuario de la sesión, y por
-esa prioridad Django lo usaría en lugar del de `.env` (la conexión falla con
-*Access denied for user '<tu usuario>'*). Ejecuta los comandos de Django y de
-compose con `env -u USER`, por ejemplo `env -u USER python manage.py runserver`
-o `env -u USER podman compose up -d`. En Windows no hace falta, porque el sistema
-usa `USERNAME` y no `USER`.
 
 ## Consultar MySQL con SQLAlchemy y convertir los datos a JSON
 
@@ -784,7 +774,7 @@ python manage.py test
 ```
 
 Las pruebas se ejecutan sobre MySQL/MariaDB: Django crea la base temporal
-`test_<NAME>` y la elimina al terminar, sin tocar los datos de la base
+`test_<DB_NAME>` y la elimina al terminar, sin tocar los datos de la base
 principal. El usuario de `.env` necesita permisos sobre esa base (el contenedor
 los concede solo; con un servidor instalado, ver el `GRANT` de la opción B).
 

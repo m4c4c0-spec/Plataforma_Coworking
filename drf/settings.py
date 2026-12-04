@@ -13,7 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import sys
 from pathlib import Path
 
-from decouple import RepositoryEnv, config
+from decouple import config
 from django.utils.csp import CSP
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -105,19 +105,14 @@ WSGI_APPLICATION = 'drf.wsgi.application'
 
 # MySQL/MariaDB es la base principal. Las credenciales se leen desde .env.
 # Django 6.1 admite MySQL 8.4+ y MariaDB 10.11+ (ver README).
-# En Linux/macOS el sistema define USER y decouple le da prioridad;
-# para la base se usa el USER de .env cuando existe.
-_ARCHIVO_ENV = BASE_DIR / '.env'
-_USUARIO_ENV = RepositoryEnv(_ARCHIVO_ENV).data.get('USER') if _ARCHIVO_ENV.exists() else None
-
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': config('NAME'),
-        'HOST': config('HOST', default='127.0.0.1'),
-        'PORT': config('PORT', default='3306'),
-        'USER': _USUARIO_ENV or config('USER'),
-        'PASSWORD': config('PASSWORD', default=''),
+        'NAME': config('DB_NAME'),
+        'HOST': config('DB_HOST', default='127.0.0.1'),
+        'PORT': config('DB_PORT', default='3306'),
+        'USER': config('DB_USER'),
+        'PASSWORD': config('DB_PASSWORD', default=''),
         'OPTIONS': {
             'charset': 'utf8mb4',
             'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
