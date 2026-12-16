@@ -11,6 +11,24 @@ from django.utils import timezone
 from .fechas import fecha_utc
 
 
+# Permiso de Django que exige cada acción del negocio. Los grupos (cowork/grupos.py) asignan
+# estos permisos; puedeRealizar() pide el rol y además el permiso del grupo o de la cuenta.
+PERMISOS_ACCION = {
+    'ver_espacios': 'cowork.view_espacio',
+    'ver_reservas': 'cowork.view_reserva',
+    'crear_reserva': 'cowork.add_reserva',
+    'editar_reserva': 'cowork.change_reserva',
+    'cancelar_reserva': 'cowork.change_reserva',
+    'eliminar_reserva': 'cowork.delete_reserva',
+    'gestionar_usuarios': 'cowork.change_usuario',
+    'gestionar_espacios': 'cowork.change_espacio',
+    'confirmar_reserva': 'cowork.confirmar_reserva',
+    'finalizar_reserva': 'cowork.finalizar_reserva',
+    'ver_reportes': 'cowork.ver_reportes',
+    'ver_auditoria': 'cowork.view_eventoauditoria',
+}
+
+
 def exigir_permiso(actor, accion):
     if not isinstance(actor, Usuario):
         raise PermissionDenied('No tienes permiso para realizar esta acción.')
@@ -114,9 +132,11 @@ class Usuario(models.Model):
             'gestionar_usuarios', 'gestionar_espacios', 'confirmar_reserva',
             'finalizar_reserva', 'ver_reportes', 'ver_auditoria',
         }
-        return accion in comunes or (
+        permitida_por_rol = accion in comunes or (
             self.rol == self.Rol.ADMINISTRADOR and accion in administrativas
         )
+        # Además del rol, la cuenta debe tener el permiso de Django (normalmente, por su grupo).
+        return permitida_por_rol and self.cuenta.has_perm(PERMISOS_ACCION[accion])
 
     def clean(self):
         super().clean()
@@ -421,6 +441,12 @@ class Reserva(models.Model):
         verbose_name = 'reserva'
         verbose_name_plural = 'reservas'
         ordering = ['-inicio']
+        # Permisos propios además de add/change/view/delete (se asignan al grupo Administradores).
+        permissions = [
+            ('confirmar_reserva', 'Puede confirmar reservas'),
+            ('finalizar_reserva', 'Puede finalizar reservas'),
+            ('ver_reportes', 'Puede ver y descargar reportes'),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(fin__gt=models.F('inicio')),

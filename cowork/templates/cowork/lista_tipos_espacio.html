@@ -3,7 +3,7 @@
 {% block listado %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h2">Listado de tipos de espacio</h1>
-    <a class="btn btn-primary" href="{% url 'crear_tipo_espacio' %}">Agregar tipo de espacio</a>
+    {% if perms.cowork.add_tipoespacio %}<a class="btn btn-primary" href="{% url 'crear_tipo_espacio' %}">Agregar tipo de espacio</a>{% endif %}
 </div>
 <section class="content-panel table-responsive">
     <table id="tabla-tipos-espacio" class="table table-striped align-middle w-100 tabla-listado">
@@ -25,9 +25,9 @@
                 <td>{{ tipo.total_espacios }}</td>
                 <td>
                     <div class="d-flex flex-wrap gap-1">
-                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'actualizar_tipo_espacio' tipo.pk %}">Editar</a>
+                        {% if perms.cowork.change_tipoespacio %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'actualizar_tipo_espacio' tipo.pk %}">Editar</a>{% endif %}
                         <a class="btn btn-sm btn-outline-primary" href="{% url 'detalle_tipo_espacio' tipo.pk %}">Ver detalle</a>
-                        <a class="btn btn-sm btn-danger" href="{% url 'eliminar_tipo_espacio' tipo.pk %}">Eliminar</a>
+                        {% if perms.cowork.delete_tipoespacio %}<a class="btn btn-sm btn-danger" href="{% url 'eliminar_tipo_espacio' tipo.pk %}">Eliminar</a>{% endif %}
                     </div>
                 </td>
             </tr>

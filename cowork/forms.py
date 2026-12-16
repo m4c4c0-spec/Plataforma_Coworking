@@ -4,9 +4,12 @@ from datetime import timedelta
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 
+from .grupos import GRUPO_ADMINISTRADORES, GRUPOS_DEL_SISTEMA
 from .models import Espacio, Reserva, Sede, TipoEspacio, Usuario
 from .reportes_dto import Formato, TipoReporte
 from .services import ServicioReportes
@@ -338,3 +341,74 @@ class ReporteForm(FormularioBootstrap, forms.Form):
                 estado=datos['estado'] or None,
             )
         return ServicioReportes.generarDocumento(datos['tipo'], datos['formato'], actor, **filtros)
+
+
+class PermisoField(forms.ModelMultipleChoiceField):
+    """Muestra cada permiso como «modelo: descripción» en lugar de «app | modelo | nombre»."""
+
+    def label_from_instance(self, permiso):
+        return f'{permiso.content_type.name.capitalize()}: {permiso.name}'
+
+
+class CuentaGrupoField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, cuenta):
+        perfil = getattr(cuenta, 'perfil_cowork', None)
+        nombre = str(perfil) if perfil else cuenta.get_full_name()
+        return f'{cuenta.get_username()} — {nombre}' if nombre else cuenta.get_username()
+
+
+class FormularioGrupo(FormularioBootstrap, forms.ModelForm):
+    """Grupo de Django (auth.Group): nombre, permisos y usuarios que pertenecen a él."""
+
+    permissions = PermisoField(
+        label='Permisos',
+        # Solo los permisos que usa la plataforma: modelos de cowork y grupos.
+        queryset=Permission.objects.filter(
+            Q(content_type__app_label='cowork') | Q(content_type__app_label='auth', content_type__model='group'),
+        ).select_related('content_type').order_by('content_type__model', 'codename'),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input'}),
+    )
+    usuarios = CuentaGrupoField(
+        label='Usuarios',
+        # user_set relaciona el grupo con las cuentas (AUTH_USER_MODEL = Cuenta).
+        queryset=get_user_model().objects.select_related('perfil_cowork').order_by('username'),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input'}),
+    )
+
+    class Meta:
+        model = Group
+        fields = ['name', 'permissions']
+        labels = {'name': 'Nombre del grupo'}
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre del grupo...'}),
+            'permissions': forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input'}),
+        }
+
+    def __init__(self, *args, actor=None, **kwargs):
+        self.actor = actor
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields['usuarios'].initial = self.instance.user_set.all()
+            if self.instance.name in GRUPOS_DEL_SISTEMA:
+                self.fields['name'].disabled = True
+                self.fields['name'].help_text = 'Es un grupo del sistema: su nombre no se puede cambiar.'
+
+    def clean(self):
+        datos = super().clean()
+        usuarios = datos.get('usuarios')
+        cuenta_actor = getattr(self.actor, 'cuenta', None)
+        if (
+            self.instance.name == GRUPO_ADMINISTRADORES and cuenta_actor is not None
+            and usuarios is not None and cuenta_actor not in usuarios
+        ):
+            raise ValidationError('No puedes quitarte del grupo Administradores.')
+        return datos
+
+    @transaction.atomic
+    def save(self, commit=True):
+        grupo = super().save(commit=commit)
+        if commit:
+            grupo.user_set.set(self.cleaned_data['usuarios'])
+        return grupo

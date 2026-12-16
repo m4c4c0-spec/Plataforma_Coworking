@@ -16,12 +16,9 @@
         <dt class="col-sm-4">Última actualización</dt><dd class="col-sm-8">{{ espacio.updated_at|date:"d/m/Y H:i" }}</dd>
         {% endif %}
     </dl>
-    {% if es_admin %}
-    <a class="btn btn-outline-secondary" href="{% url 'actualizar_espacio' espacio.pk %}">Editar</a>
-    <a class="btn btn-danger" href="{% url 'eliminar_espacio' espacio.pk %}">Eliminar</a>
-    {% else %}
-    <a class="btn btn-primary" href="{% url 'crear_reserva' %}">Crear reserva</a>
-    {% endif %}
+    {% if perms.cowork.change_espacio %}<a class="btn btn-outline-secondary" href="{% url 'actualizar_espacio' espacio.pk %}">Editar</a>{% endif %}
+    {% if perms.cowork.delete_espacio %}<a class="btn btn-danger" href="{% url 'eliminar_espacio' espacio.pk %}">Eliminar</a>{% endif %}
+    {% if not es_admin and perms.cowork.add_reserva %}<a class="btn btn-primary" href="{% url 'crear_reserva' %}">Crear reserva</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'listado_espacios' %}">Volver al listado</a>
 </section>
 {% endblock %}

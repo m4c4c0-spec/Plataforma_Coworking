@@ -11,8 +11,8 @@
         <dt class="col-sm-4">Fecha de creación</dt><dd class="col-sm-8">{{ sede.created_at|date:"d/m/Y H:i" }}</dd>
         <dt class="col-sm-4">Última actualización</dt><dd class="col-sm-8">{{ sede.updated_at|date:"d/m/Y H:i" }}</dd>
     </dl>
-    <a class="btn btn-outline-secondary" href="{% url 'actualizar_sede' sede.pk %}">Editar</a>
-    <a class="btn btn-danger" href="{% url 'eliminar_sede' sede.pk %}">Eliminar</a>
+    {% if perms.cowork.change_sede %}<a class="btn btn-outline-secondary" href="{% url 'actualizar_sede' sede.pk %}">Editar</a>{% endif %}
+    {% if perms.cowork.delete_sede %}<a class="btn btn-danger" href="{% url 'eliminar_sede' sede.pk %}">Eliminar</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'listado_sedes' %}">Volver al listado</a>
 </section>
 {% endblock %}

@@ -13,6 +13,7 @@
             <a href="{% url 'usuarios' %}">Usuarios</a>
             <a href="{% url 'reportes' %}">Reportes</a>
         {% endif %}
+        {% if perms.auth.view_group %}<a href="{% url 'listado_grupos' %}">Grupos</a>{% endif %}
         <a href="{% url 'listado_espacios' %}">Listado de Espacios</a>
         <span class="ms-auto">{{ actor.nombre }}</span>
         <form method="post" action="{% url 'logout' %}">

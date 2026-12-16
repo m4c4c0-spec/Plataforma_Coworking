@@ -1,0 +1,46 @@
+{% extends "cowork/listado_base.html" %}
+{% block gestion_title %}Grupos y permisos{% endblock %}
+{% block listado %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2">Grupos y permisos</h1>
+    {% if perms.auth.add_group %}
+    <a class="btn btn-primary" href="{% url 'crear_grupo' %}">Agregar grupo</a>
+    {% endif %}
+</div>
+<p class="text-body-secondary">Cada usuario hereda los permisos de sus grupos. Los grupos
+    <strong>Administradores</strong> y <strong>Miembros</strong> corresponden a los roles de la plataforma.</p>
+<section class="content-panel table-responsive">
+    <table id="tabla-grupos" class="table table-striped align-middle w-100 tabla-listado">
+        <thead>
+            <tr>
+                <th scope="col">Id</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Permisos</th>
+                <th scope="col">Usuarios</th>
+                <th scope="col">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for grupo in object_list %}
+            <tr>
+                <td>{{ grupo.pk }}</td>
+                <td>{{ grupo.name }}</td>
+                <td>{{ grupo.total_permisos }}</td>
+                <td>{{ grupo.total_usuarios }}</td>
+                <td>
+                    <div class="d-flex flex-wrap gap-1">
+                        <a class="btn btn-sm btn-outline-primary" href="{% url 'detalle_grupo' grupo.pk %}">Ver detalle</a>
+                        {% if perms.auth.change_group %}
+                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'actualizar_grupo' grupo.pk %}">Editar</a>
+                        {% endif %}
+                        {% if perms.auth.delete_group and grupo.name != 'Administradores' and grupo.name != 'Miembros' %}
+                        <a class="btn btn-sm btn-danger" href="{% url 'eliminar_grupo' grupo.pk %}">Eliminar</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

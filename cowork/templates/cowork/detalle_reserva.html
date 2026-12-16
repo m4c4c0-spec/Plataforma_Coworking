@@ -14,10 +14,10 @@
         {% if reserva.motivo_cancelacion %}<dt class="col-sm-3">Cancelación</dt><dd class="col-sm-9">{{ reserva.motivo_cancelacion }}</dd>{% endif %}
     </dl>
     <div class="d-flex flex-wrap gap-2">
-        {% if reserva.estado == 'pendiente' %}
+        {% if reserva.estado == 'pendiente' and perms.cowork.change_reserva %}
             <a class="btn btn-outline-secondary" href="{% url 'actualizar_reserva' reserva.pk %}">Editar</a>
         {% endif %}
-        {% if reserva.estado == 'pendiente' or reserva.estado == 'cancelada' %}
+        {% if perms.cowork.delete_reserva and reserva.estado == 'pendiente' or perms.cowork.delete_reserva and reserva.estado == 'cancelada' %}
             <a class="btn btn-danger" href="{% url 'eliminar_reserva' reserva.pk %}">Eliminar</a>
         {% endif %}
         <a class="btn btn-outline-primary" href="{% url 'reserva_detalle' reserva.pk %}">Confirmar, cancelar o finalizar</a>

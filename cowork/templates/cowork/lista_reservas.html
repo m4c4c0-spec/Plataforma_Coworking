@@ -14,7 +14,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h2">Listado de reservas</h1>
         <span class="text-muted">{{ object_list|length }} reserva{{ object_list|length|pluralize:"n" }}</span>
-        <a class="btn btn-primary" href="{% url 'crear_reserva' %}">Agregar reserva</a>
+        {% if perms.cowork.add_reserva %}<a class="btn btn-primary" href="{% url 'crear_reserva' %}">Agregar reserva</a>{% endif %}
     </div>
     <section class="content-panel mb-3">
         <div class="row g-2 align-items-end" id="filtro-fechas">
@@ -71,10 +71,10 @@
                     <td>
                         <div class="d-flex flex-wrap gap-1">
                             <a class="btn btn-sm btn-outline-primary" href="{% url 'detalle_reserva' reserva.pk %}">Ver detalle</a>
-                            {% if reserva.estado == 'pendiente' %}
+                            {% if reserva.estado == 'pendiente' and perms.cowork.change_reserva %}
                             <a class="btn btn-sm btn-outline-secondary" href="{% url 'actualizar_reserva' reserva.pk %}">Editar</a>
                             {% endif %}
-                            {% if reserva.estado == 'pendiente' or reserva.estado == 'cancelada' %}
+                            {% if perms.cowork.delete_reserva and reserva.estado == 'pendiente' or perms.cowork.delete_reserva and reserva.estado == 'cancelada' %}
                             <a class="btn btn-sm btn-danger" href="{% url 'eliminar_reserva' reserva.pk %}">Eliminar</a>
                             {% endif %}
                         </div>

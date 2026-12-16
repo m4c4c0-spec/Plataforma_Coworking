@@ -1,0 +1,56 @@
+{% extends "cowork/base.html" %}
+
+{% block extra_meta %}
+    <meta name="robots" content="noindex">
+{% endblock %}
+
+{% block title %}Acceso denegado | Plataforma Coworking{% endblock %}
+
+{% block body_class %}error-page{% endblock %}
+
+{% block navbar %}
+    <nav class="navbar navbar-cowork error-nav" aria-label="Navegación principal">
+        <div class="container-xl page-shell">
+            <a class="navbar-brand brand-lockup" href="{% url 'bienvenida' %}" aria-label="Plataforma Coworking, inicio">
+                <span class="brand-mark" aria-hidden="true">C</span>
+                <span><span class="brand-prefix">Plataforma </span>Coworking<span class="brand-dot">.</span></span>
+            </a>
+        </div>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    <main id="contenido" class="error-main container-xl page-shell">
+        <div class="error-orb" aria-hidden="true"></div>
+        <section class="error-card">
+            <div class="error-visual" aria-hidden="true">
+                <span class="error-code">403</span>
+                <div class="lost-desk">
+                    <span class="desk-top"></span>
+                    <span class="desk-leg desk-leg-left"></span>
+                    <span class="desk-leg desk-leg-right"></span>
+                    <span class="plant-pot">✦</span>
+                </div>
+            </div>
+            <div class="error-copy">
+                <p class="eyebrow"><span></span> Acceso restringido</p>
+                <h1>No tienes permiso para ver esta página.</h1>
+                <p>{{ motivo }}</p>
+                <p>Tu cuenta no tiene el permiso que exige esta acción. Si crees que es un error, pide a un administrador que revise tus grupos y permisos.</p>
+
+                {% if request.path %}
+                    <span class="path-chip" title="{{ request.path }}">{{ request.path }}</span>
+                {% endif %}
+
+                <div class="d-flex flex-wrap gap-2">
+                    {% if user.is_authenticated %}
+                    <a class="btn btn-primary btn-lg" href="{% url 'inicio' %}">Volver al inicio</a>
+                    {% else %}
+                    <a class="btn btn-primary btn-lg" href="{% url 'login' %}?next={{ request.path|urlencode }}">Iniciar sesión</a>
+                    {% endif %}
+                    <a class="btn btn-outline-secondary btn-lg" href="{% url 'bienvenida' %}">Ir a la portada</a>
+                </div>
+            </div>
+        </section>
+    </main>
+{% endblock %}

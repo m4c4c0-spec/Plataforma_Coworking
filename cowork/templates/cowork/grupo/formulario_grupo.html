@@ -1,0 +1,40 @@
+{% extends "cowork/gestion_base.html" %}
+{% block gestion_title %}{{ titulo }}{% endblock %}
+{% block gestion_content %}
+<section class="content-panel mx-auto" style="max-width: 960px">
+    <h3 class="h3 mb-4">{{ titulo }}</h3>
+    <form method="post">
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endfor %}
+
+        <div class="mb-4">
+            {{ form.name.label_tag }} {{ form.name }}
+            {% if form.name.help_text %}<div class="form-text">{{ form.name.help_text }}</div>{% endif %}
+            {% for error in form.name.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+        </div>
+
+        <fieldset class="mb-4">
+            <legend class="h5">{{ form.permissions.label }}</legend>
+            <div class="row row-cols-1 row-cols-md-2 g-1">
+                {% for opcion in form.permissions %}
+                <div class="col"><div class="form-check">{{ opcion.tag }} <label class="form-check-label" for="{{ opcion.id_for_label }}">{{ opcion.choice_label }}</label></div></div>
+                {% endfor %}
+            </div>
+            {% for error in form.permissions.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+        </fieldset>
+
+        <fieldset class="mb-4">
+            <legend class="h5">{{ form.usuarios.label }}</legend>
+            <div class="row row-cols-1 row-cols-md-2 g-1">
+                {% for opcion in form.usuarios %}
+                <div class="col"><div class="form-check">{{ opcion.tag }} <label class="form-check-label" for="{{ opcion.id_for_label }}">{{ opcion.choice_label }}</label></div></div>
+                {% endfor %}
+            </div>
+            {% for error in form.usuarios.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a class="btn btn-outline-secondary" href="{{ volver }}">Volver al listado</a>
+    </form>
+</section>
+{% endblock %}

@@ -13,8 +13,8 @@
         <dt class="col-sm-4">Fecha de registro</dt><dd class="col-sm-8">{{ usuario.fecha_registro|date:"d/m/Y H:i" }}</dd>
         <dt class="col-sm-4">Última actualización</dt><dd class="col-sm-8">{{ usuario.updated_at|date:"d/m/Y H:i" }}</dd>
     </dl>
-    <a class="btn btn-outline-secondary" href="{% url 'actualizar_usuario' usuario.pk %}">Editar</a>
-    {% if usuario.pk != actor.pk %}<a class="btn btn-danger" href="{% url 'eliminar_usuario' usuario.pk %}">Eliminar</a>{% endif %}
+    {% if perms.cowork.change_usuario %}<a class="btn btn-outline-secondary" href="{% url 'actualizar_usuario' usuario.pk %}">Editar</a>{% endif %}
+    {% if perms.cowork.delete_usuario and usuario.pk != actor.pk %}<a class="btn btn-danger" href="{% url 'eliminar_usuario' usuario.pk %}">Eliminar</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'listado_usuarios' %}">Volver al listado</a>
 </section>
 {% endblock %}

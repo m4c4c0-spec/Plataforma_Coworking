@@ -79,6 +79,12 @@ urlpatterns = [
     path('usuarios/<int:pk>/detalle_usuario/', views.UsuarioDetailView.as_view(), name='detalle_usuario'),
     path('usuarios/<int:pk>/cambiar_estado_usuario/', views.UsuarioCambiarEstadoView.as_view(), name='cambiar_estado_usuario'),
     path('usuarios/<int:pk>/eliminar_usuario/', views.UsuarioDeleteView.as_view(), name='eliminar_usuario'),
+    # Grupos y permisos de Django.
+    path('grupos/listado_grupos/', views.ListadoGrupos.as_view(), name='listado_grupos'),
+    path('grupos/crear_grupo/', views.CrearGrupo.as_view(), name='crear_grupo'),
+    path('grupos/<int:pk>/actualizar_grupo/', views.ActualizarGrupo.as_view(), name='actualizar_grupo'),
+    path('grupos/<int:pk>/detalle_grupo/', views.DetalleGrupo.as_view(), name='detalle_grupo'),
+    path('grupos/<int:pk>/eliminar_grupo/', views.EliminarGrupo.as_view(), name='eliminar_grupo'),
     path(
         'usuarios/', views.UsuarioPantallaViewSet.as_view({'get': 'list'}),
         name='usuarios',

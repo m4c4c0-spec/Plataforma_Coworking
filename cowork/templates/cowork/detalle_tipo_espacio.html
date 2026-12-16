@@ -9,8 +9,8 @@
         <dt class="col-sm-4">Fecha de creación</dt><dd class="col-sm-8">{{ tipo.created_at|date:"d/m/Y H:i" }}</dd>
         <dt class="col-sm-4">Última actualización</dt><dd class="col-sm-8">{{ tipo.updated_at|date:"d/m/Y H:i" }}</dd>
     </dl>
-    <a class="btn btn-outline-secondary" href="{% url 'actualizar_tipo_espacio' tipo.pk %}">Editar</a>
-    <a class="btn btn-danger" href="{% url 'eliminar_tipo_espacio' tipo.pk %}">Eliminar</a>
+    {% if perms.cowork.change_tipoespacio %}<a class="btn btn-outline-secondary" href="{% url 'actualizar_tipo_espacio' tipo.pk %}">Editar</a>{% endif %}
+    {% if perms.cowork.delete_tipoespacio %}<a class="btn btn-danger" href="{% url 'eliminar_tipo_espacio' tipo.pk %}">Eliminar</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'listado_tipos_espacio' %}">Volver al listado</a>
 </section>
 {% endblock %}

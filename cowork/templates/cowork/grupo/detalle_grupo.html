@@ -1,0 +1,27 @@
+{% extends "cowork/gestion_base.html" %}
+{% block gestion_title %}{{ grupo.name }}{% endblock %}
+{% block gestion_content %}
+<section class="content-panel mx-auto" style="max-width: 960px">
+    <h1 class="h3 mb-3">Grupo {{ grupo.name }}</h1>
+    {% if es_del_sistema %}<p class="text-body-secondary">Grupo del sistema: corresponde al rol del mismo nombre.</p>{% endif %}
+    <div class="row g-4">
+        <div class="col-md-7">
+            <h2 class="h5">Permisos ({{ permisos|length }})</h2>
+            <ul class="small">
+                {% for permiso in permisos %}<li><code>{{ permiso.content_type.app_label }}.{{ permiso.codename }}</code> — {{ permiso.name }}</li>
+                {% empty %}<li>Sin permisos.</li>{% endfor %}
+            </ul>
+        </div>
+        <div class="col-md-5">
+            <h2 class="h5">Usuarios ({{ usuarios|length }})</h2>
+            <ul>
+                {% for cuenta in usuarios %}<li>{{ cuenta.get_username }}{% if cuenta.perfil_cowork %} — {{ cuenta.perfil_cowork }}{% endif %}</li>
+                {% empty %}<li>Sin usuarios.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% if perms.auth.change_group %}<a class="btn btn-outline-secondary" href="{% url 'actualizar_grupo' grupo.pk %}">Editar</a>{% endif %}
+    {% if perms.auth.delete_group and not es_del_sistema %}<a class="btn btn-danger" href="{% url 'eliminar_grupo' grupo.pk %}">Eliminar</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'listado_grupos' %}">Volver al listado</a>
+</section>
+{% endblock %}
