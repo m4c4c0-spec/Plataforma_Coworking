@@ -550,6 +550,61 @@ Archivos principales: `cowork/views.py`, `cowork/serializer.py`,
 `cowork/urls.py` y `drf/urls.py`.
 Referencia: [ViewSets de Django REST Framework](https://www.django-rest-framework.org/api-guide/viewsets/).
 
+## Documentación de la API con Swagger y ReDoc (drf-yasg)
+
+La API REST se documenta sola con **drf-yasg**, que lee los ViewSets, serializers y
+rutas de `cowork/urls.py` y genera un esquema OpenAPI 2.0. Con el servidor iniciado:
+
+| URL | Qué muestra |
+|---|---|
+| http://127.0.0.1:8000/swagger/ | Swagger UI: lista los endpoints y permite probarlos con **Try it out**. |
+| http://127.0.0.1:8000/redoc/ | ReDoc: la misma documentación en formato de lectura. |
+| http://127.0.0.1:8000/swagger.json | Esquema OpenAPI en JSON (también `/swagger.yaml`). |
+
+Las tres páginas son públicas, pero los endpoints mantienen sus permisos. Para
+probarlos desde Swagger, inicia sesión con el botón **Django Login** (usa la misma
+sesión de Django que el sitio web) y luego usa **Try it out**; sin sesión, la API
+responde 403. **Django Logout** cierra la sesión por POST.
+
+Detalles de la configuración:
+
+- `drf/settings.py`: `drf_yasg` en `INSTALLED_APPS`, `SWAGGER_SETTINGS` (autenticación
+  por sesión, `LOGIN_URL`, `LOGOUT_URL`) y `REDOC_SETTINGS`.
+- `drf/urls.py`: `get_schema_view()` con el título, la versión y la descripción de la
+  API, y las rutas `swagger/`, `redoc/` y `swagger.json`/`swagger.yaml`.
+- `cowork/swagger.py`: el generador documenta solo la API (`/cowork/` y `/api/mysql/`),
+  sin las pantallas HTML ni las rutas duplicadas `{format}`, y agrupa los endpoints
+  por recurso (`sedes`, `reservas`, `MySQL (SQLAlchemy) · sedes`, ...).
+- `cowork/views.py`: `/cowork/reportes/` responde un archivo y no tiene serializer,
+  así que sus parámetros (`tipo`, `formato`, `desde`, `hasta`, ...) se declaran con
+  `@swagger_auto_schema`. Los `get_queryset` que dependen del usuario devuelven un
+  queryset vacío cuando drf-yasg arma el esquema (`swagger_fake_view`).
+- Swagger UI y ReDoc se sirven desde los archivos estáticos de drf-yasg, sin CDN,
+  por lo que funcionan con la política CSP del proyecto (`script-src 'self'`).
+
+```bash
+python manage.py test tests.test_documentacion_api --noinput
+```
+
+Referencia: [drf-yasg](https://drf-yasg.readthedocs.io/en/stable/readme.html).
+
+### Contacto de la API y correo de prueba
+
+Swagger y ReDoc muestran como contacto `API_CONTACTO_NOMBRE` y
+`API_CONTACTO_CORREO` (`drf/settings.py`, por defecto el correo institucional del
+estudiante). Para comprobar que ese contacto recibe correos:
+
+```bash
+python manage.py probar_contacto_api            # envía a API_CONTACTO_CORREO
+python manage.py probar_contacto_api --para otro@correo.cl
+```
+
+Sin `EMAIL_HOST_USER` en `.env`, el correo solo se imprime en la consola del
+servidor. Para enviarlo de verdad, completa las variables `EMAIL_*` de `.env`
+(ver `.env.example`, con opciones para Gmail y para Outlook / Microsoft 365). El
+remitente puede ser una cuenta distinta del destinatario. Si el correo no aparece,
+revisa la carpeta de correo no deseado o la cuarentena de Microsoft 365.
+
 ## Modelos y CRUD de coworking
 
 El modelo de negocio incluye `Usuario`, `Espacio`, `Reserva`, `HistorialEstadoReserva` y `EventoAuditoria`. `ServicioReportes` es un servicio de consultas en `cowork/services.py`, no una tabla. Se conservan los catálogos `Sede` y `TipoEspacio`: cada espacio pertenece a una sede y a un tipo. También se mantiene `cantidad_personas` para validar la capacidad de las reservas.
@@ -699,10 +754,89 @@ auditoría) sigue enlazado a su cuenta con el campo `cuenta`.
 se guarda en la base de datos, dura 1 hora (`SESSION_COOKIE_AGE = 3600`) y expira
 al cerrar el navegador (`SESSION_EXPIRE_AT_BROWSER_CLOSE = True`).
 
+**Datos propios en la sesión (`request.session`).** Al iniciar sesión, la señal
+`user_logged_in` (`cowork/apps.py`) guarda en la sesión `mensaje_bienvenida`,
+`inicio_sesion` y `visitas_inicio`. La vista `/inicio/` (`views.inicio`), con la
+sesión iniciada:
+
+- obtiene el mensaje con `request.session.get('mensaje_bienvenida')` y luego lo
+  elimina con `del request.session['mensaje_bienvenida']`, así se muestra una sola vez;
+- incrementa `request.session['visitas_inicio']`;
+- muestra la hora de ingreso y la hora de expiración (`request.session.get_expiry_date()`).
+
+Cada visita queda en la consola del servidor. Al cerrar la sesión, Django borra
+la fila de la tabla `django_session` y, con ella, estos datos.
+
+```bash
+python manage.py test tests.test_sesiones --noinput
+```
+
 El modelo de usuario propio se crea en la primera migración de la app. Una base
 creada antes de este cambio (con la tabla `auth_user`) no se puede migrar en el
 lugar: hay que crear la base de nuevo, ejecutar `python manage.py migrate` y
 volver a cargar los datos.
+
+### Grupos, permisos y página 403
+
+La autorización usa los **grupos y permisos de Django**. Al ejecutar
+`python manage.py migrate` se crean (si no existen) dos grupos del sistema, y cada
+perfil queda en el grupo de su rol:
+
+| Grupo | Permisos |
+| --- | --- |
+| **Administradores** | Todos los de la app `cowork` (`add`, `change`, `view` y `delete` de cada modelo, más `confirmar_reserva`, `finalizar_reserva` y `ver_reportes`, definidos en `Reserva.Meta.permissions`) y los de `auth.Group` |
+| **Miembros** | `cowork.view_espacio`, `cowork.view_reserva`, `cowork.add_reserva`, `cowork.change_reserva` y `cowork.delete_reserva` |
+
+El rol del perfil y el grupo se mantienen sincronizados (`cowork/grupos.py`, señales
+conectadas en `cowork/apps.py`):
+
+- Guardar un usuario con un rol lo deja en el grupo de ese rol; el registro público lo deja en Miembros.
+- Agregar o quitar una cuenta del grupo Administradores (desde el CRUD de grupos o `/admin/`) cambia su rol.
+- Si se quita un permiso a un grupo, sus usuarios pierden ese acceso: `Usuario.puedeRealizar()` exige
+  el rol **y** el permiso de Django (`PERMISOS_ACCION` en `cowork/models.py`). Esto aplica también
+  a las pantallas y a la API.
+
+**Protección de las vistas.** Las vistas genéricas del CRUD heredan
+`LoginRequiredMixin` y `PermissionRequiredMixin` (en ese orden, mediante
+`GestionCRUDMixin`) y cada una declara el permiso de su operación, por ejemplo:
+
+| Vista | `permission_required` |
+| --- | --- |
+| `SedeListView`, `SedeDetailView` | `cowork.view_sede` |
+| `SedeCreateView` | `cowork.add_sede` |
+| `SedeUpdateView`, `SedeCambiarEstadoView` | `cowork.change_sede` |
+| `SedeDeleteView` | `cowork.delete_sede` |
+| `ListadoGrupos`, `DetalleGrupo` / `CrearGrupo` / `ActualizarGrupo` / `EliminarGrupo` | `auth.view_group` / `auth.add_group` / `auth.change_group` / `auth.delete_group` |
+
+Lo mismo para tipos de espacio, espacios, reservas y usuarios. Sin sesión, la
+vista redirige a `/login/`; con sesión pero sin permiso responde **403** con la
+página propia `cowork/403.html` (`handler403 = views.error_403` en `drf/urls.py`),
+que muestra el motivo y deja un registro en la consola del servidor.
+
+**Plantillas.** Los botones y enlaces se muestran según los permisos del usuario,
+por ejemplo `{% if perms.cowork.add_sede %}` o `{% if perms.auth.view_group %}`.
+Ocultar un enlace no protege la URL: la protección está en la vista.
+
+**CRUD de grupos** (`/grupos/listado_grupos/`, solo administradores): lista los
+grupos con su cantidad de permisos y usuarios, y permite crear, editar, ver y
+eliminar grupos. `FormularioGrupo` (`cowork/forms.py`) es un `ModelForm` de
+`Group` con `name`, `permissions` (solo los permisos de `cowork` y de grupos) y el
+campo propio `usuarios`, que se guarda con `grupo.user_set.set(...)`. Los grupos
+Administradores y Miembros no se pueden renombrar ni eliminar, y un administrador
+no puede quitarse a sí mismo del grupo Administradores. Los grupos también se
+administran desde `/admin/` → Autenticación y autorización → Grupos.
+
+| Ruta | Vista |
+| --- | --- |
+| `/grupos/listado_grupos/` | `ListadoGrupos` |
+| `/grupos/crear_grupo/` | `CrearGrupo` |
+| `/grupos/<id>/detalle_grupo/` | `DetalleGrupo` |
+| `/grupos/<id>/actualizar_grupo/` | `ActualizarGrupo` |
+| `/grupos/<id>/eliminar_grupo/` | `EliminarGrupo` |
+
+```bash
+python manage.py test tests.test_grupos_permisos --noinput
+```
 
 ### Reglas del negocio
 
@@ -765,7 +899,8 @@ miembros reciben HTTP 403. Las horas se muestran en la zona horaria del proyecto
 
 Todas las pruebas están en la carpeta `tests/` de la raíz del proyecto, separadas
 de `cowork/` y `drf/`. Los archivos se agrupan por tema: configuración, páginas
-y catálogos, gestión, modelos, migraciones, reportes, API MySQL y ViewSets.
+y catálogos, gestión, modelos, migraciones, reportes, API MySQL, ViewSets, documentación de la API,
+correo de contacto, y grupos y permisos.
 
 ```powershell
 python manage.py check
@@ -820,6 +955,7 @@ Las dependencias utilizadas están registradas en `requirements.txt`:
 - **openpyxl y reportlab:** generan los reportes en Excel y PDF.
 - **djangorestframework:** serializers y ViewSets de las APIs JSON.
 - **python-decouple:** lee la `SECRET_KEY` y las credenciales de la base de datos desde `.env`.
+- **drf-yasg:** genera el esquema OpenAPI y las páginas Swagger UI (`/swagger/`) y ReDoc (`/redoc/`). Instala con él `inflection`, `packaging`, `pytz`, `PyYAML`, `uritemplate` y `swagger-spec-validator` (que trae `jsonschema` y sus dependencias).
 - **Bootstrap 5.3.3:** se carga desde `cowork/static/cowork/vendor/bootstrap/` en `cowork/base.html` y aporta la grilla responsive y utilidades de interfaz. Se incluye su licencia MIT y los archivos oficiales CSS y JavaScript.
 
 ## Frontend y sistema visual
