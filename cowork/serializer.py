@@ -96,7 +96,9 @@ class EspacioGestionSerializer(GuardarModelSerializer):
 
     def get_fields(self):
         campos = super().get_fields()
-        if self.context['request'].actor.rol != Usuario.Rol.ADMINISTRADOR:
+        # drf-yasg arma la documentación sin una petición real (no hay actor): se documentan todos los campos.
+        actor = getattr(self.context.get('request'), 'actor', None)
+        if actor is not None and actor.rol != Usuario.Rol.ADMINISTRADOR:
             campos.pop('observaciones_privadas')
         return campos
 
