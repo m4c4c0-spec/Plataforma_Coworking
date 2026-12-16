@@ -1,16 +1,20 @@
 import logging
+from functools import cached_property
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, views as auth_views
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.contrib.auth.models import Group
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
 from django.db import IntegrityError
 from django.db.models import Count
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.decorators import method_decorator
 from django.utils.http import content_disposition_header
 from rest_framework import serializers, viewsets
@@ -24,9 +28,13 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 
 from .database import sesion_mysql
+from .grupos import GRUPOS_DEL_SISTEMA
 from .forms import (
+    FormularioGrupo,
     CambiarEstadoEspacioForm, CambiarEstadoSedeForm, CambiarEstadoUsuarioForm, CancelacionForm,
     EspacioForm, RegistroForm, ReporteForm, ReservaForm, SalaForm, SedeForm, TipoEspacioForm, UsuarioForm,
 )
@@ -89,8 +97,37 @@ def bienvenida(request):
 
 
 def inicio(request):
-    """Renderiza la página que presenta las características de la aplicación."""
-    return render(request, 'cowork/inicio.html')
+    """Renderiza la página que presenta las características de la aplicación.
+
+    Con sesión iniciada usa request.session: lee y elimina el mensaje de bienvenida
+    (se muestra una sola vez), cuenta las visitas de la sesión y muestra cuándo expira.
+    """
+    if not request.user.is_authenticated:
+        return render(request, 'cowork/inicio.html')
+
+    # Obtener y luego remover el dato de la sesión (lo guardó el inicio de sesión).
+    mensaje_bienvenida = request.session.get('mensaje_bienvenida')
+    if 'mensaje_bienvenida' in request.session:
+        del request.session['mensaje_bienvenida']
+
+    # Almacenar y modificar datos en la sesión.
+    request.session['visitas_inicio'] = request.session.get('visitas_inicio', 0) + 1
+
+    inicio_sesion = request.session.get('inicio_sesion')
+    sesion = {
+        'mensaje_bienvenida': mensaje_bienvenida,
+        'visitas': request.session['visitas_inicio'],
+        'inicio': parse_datetime(inicio_sesion) if inicio_sesion else None,
+        # Sin actividad durante SESSION_COOKIE_AGE la sesión vence; también al cerrar el navegador.
+        'expira': request.session.get_expiry_date(),
+        'minutos': settings.SESSION_COOKIE_AGE // 60,
+        'cierra_con_navegador': request.session.get_expire_at_browser_close(),
+    }
+    logger.info(
+        'Sesión: "%s" visitó el inicio (visita %s de la sesión; expira %s).', request.user.get_username(),
+        sesion['visitas'], timezone.localtime(sesion['expira']).strftime('%H:%M:%S'),
+    )
+    return render(request, 'cowork/inicio.html', {'sesion': sesion})
 
 
 class Error404ViewSet(HTMLViewSet):
@@ -530,6 +567,9 @@ class SedeViewSet(ReglasGestion, viewsets.ModelViewSet):
     permisos_acciones = CATALOGO_ACCIONES
 
     def get_queryset(self):
+        # drf-yasg llama a get_queryset sin usuario real para armar la documentación.
+        if getattr(self, 'swagger_fake_view', False):
+            return super().get_queryset().none()
         registros = super().get_queryset()
         if self.request.actor.rol != Usuario.Rol.ADMINISTRADOR:
             registros = registros.filter(activa=True)
@@ -576,6 +616,9 @@ class EspacioViewSet(ReglasGestion, viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
+        # drf-yasg llama a get_queryset sin usuario real para armar la documentación.
+        if getattr(self, 'swagger_fake_view', False):
+            return super().get_queryset().none()
         registros = super().get_queryset()
         if self.request.actor.rol != Usuario.Rol.ADMINISTRADOR:
             registros = registros.filter(estado=Espacio.Estado.DISPONIBLE, sede__activa=True)
@@ -599,6 +642,9 @@ class ReservaViewSet(ReglasGestion, viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
+        # drf-yasg llama a get_queryset sin usuario real para armar la documentación.
+        if getattr(self, 'swagger_fake_view', False):
+            return Reserva.objects.none()
         return ServicioReportes.buscarReservas({}, self.request.actor)
 
     @action(detail=True, methods=['post'], serializer_class=CancelacionSerializer)
@@ -630,6 +676,9 @@ class HistorialEstadoReservaViewSet(ReglasGestion, viewsets.ReadOnlyModelViewSet
     permiso_lectura = 'ver_reservas'
 
     def get_queryset(self):
+        # drf-yasg llama a get_queryset sin usuario real para armar la documentación.
+        if getattr(self, 'swagger_fake_view', False):
+            return super().get_queryset().none()
         registros = super().get_queryset()
         if self.request.actor.rol != Usuario.Rol.ADMINISTRADOR:
             registros = registros.filter(reserva__usuario=self.request.actor)
@@ -649,6 +698,44 @@ class ReporteViewSet(ReglasGestion, viewsets.GenericViewSet):
 
     permiso_lectura = 'ver_reportes'
 
+    # No usa serializer (responde un archivo): los parámetros se documentan a mano para Swagger y ReDoc.
+    @swagger_auto_schema(
+        operation_summary='Descargar un reporte en PDF o Excel',
+        manual_parameters=[
+            openapi.Parameter(
+                'tipo', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True,
+                enum=[valor for valor, _ in ReporteForm.base_fields['tipo'].choices],
+            ),
+            openapi.Parameter(
+                'formato', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True,
+                enum=[valor for valor, _ in ReporteForm.base_fields['formato'].choices],
+            ),
+            openapi.Parameter('desde', openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_DATE),
+            openapi.Parameter(
+                'hasta', openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_DATE,
+                description='Fecha final, incluida.',
+            ),
+            openapi.Parameter(
+                'usuario', openapi.IN_QUERY, type=openapi.TYPE_INTEGER,
+                description='ID del usuario. Solo para el detalle de reservas.',
+            ),
+            openapi.Parameter(
+                'espacio', openapi.IN_QUERY, type=openapi.TYPE_INTEGER,
+                description='ID del espacio. Solo para el detalle de reservas.',
+            ),
+            openapi.Parameter(
+                'estado', openapi.IN_QUERY, type=openapi.TYPE_STRING,
+                enum=[valor for valor, _ in Reserva.Estado.choices],
+                description='Solo para el detalle de reservas.',
+            ),
+        ],
+        responses={
+            200: openapi.Response('Archivo PDF o Excel', schema=openapi.Schema(type=openapi.TYPE_FILE)),
+            400: 'Parámetros inválidos.',
+            403: 'Sin permiso para ver reportes.',
+        },
+        produces=['application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+    )
     def list(self, request):
         form = ReporteForm(request.query_params)
         if not form.is_valid():
@@ -754,15 +841,19 @@ class ReservaMySQLViewSet(ConsultaMySQLViewSet):
 # DetailView y DeleteView, más el cambio de estado (eliminado lógico).
 
 
-class GestionCRUDMixin(LoginRequiredMixin):
-    """Exige iniciar sesión y el permiso del perfil; deja el actor para guardar y auditar."""
+class GestionCRUDMixin(LoginRequiredMixin, PermissionRequiredMixin):
+    """Exige iniciar sesión (LoginRequiredMixin) y el permiso de Django de la operación
+    (PermissionRequiredMixin: view, add, change o delete del modelo).
+
+    Sin sesión, redirige a /login/; con sesión pero sin permiso, responde 403 (cowork/403.html).
+    Después deja el actor (perfil) para aplicar las reglas del negocio, guardar y auditar.
+    """
 
     permiso = 'gestionar_espacios'
 
-    def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
-            self.actor = exigir_permiso(Usuario.desde_cuenta(request.user), self.permiso)
-        return super().dispatch(request, *args, **kwargs)
+    @cached_property
+    def actor(self):
+        return exigir_permiso(Usuario.desde_cuenta(self.request.user), self.permiso)
 
     def get_context_data(self, **kwargs):
         kwargs.setdefault('actor', self.actor)
@@ -857,11 +948,13 @@ class EliminarCRUDMixin(GestionCRUDMixin):
 
 
 class SedeListView(GestionCRUDMixin, ListView):
+    permission_required = 'cowork.view_sede'
     queryset = Sede.objects.annotate(total_espacios=Count('espacios'))
     template_name = 'cowork/lista_sedes.html'
 
 
 class SedeCreateView(FormularioCRUDMixin, CreateView):
+    permission_required = 'cowork.add_sede'
     model = Sede
     form_class = SedeForm
     success_url = reverse_lazy('listado_sedes')
@@ -870,6 +963,7 @@ class SedeCreateView(FormularioCRUDMixin, CreateView):
 
 
 class SedeUpdateView(FormularioCRUDMixin, UpdateView):
+    permission_required = 'cowork.change_sede'
     model = Sede
     form_class = SedeForm
     success_url = reverse_lazy('listado_sedes')
@@ -878,18 +972,21 @@ class SedeUpdateView(FormularioCRUDMixin, UpdateView):
 
 
 class SedeDetailView(GestionCRUDMixin, DetailView):
+    permission_required = 'cowork.view_sede'
     queryset = Sede.objects.annotate(total_espacios=Count('espacios'))
     template_name = 'cowork/detalle_sede.html'
     context_object_name = 'sede'
 
 
 class SedeCambiarEstadoView(CambiarEstadoMixin, UpdateView):
+    permission_required = 'cowork.change_sede'
     model = Sede
     form_class = CambiarEstadoSedeForm
     success_url = reverse_lazy('listado_sedes')
 
 
 class SedeDeleteView(EliminarCRUDMixin, DeleteView):
+    permission_required = 'cowork.delete_sede'
     model = Sede
     success_url = reverse_lazy('listado_sedes')
     titulo = 'Eliminar sede'
@@ -901,11 +998,13 @@ class SedeDeleteView(EliminarCRUDMixin, DeleteView):
 
 
 class TipoEspacioListView(GestionCRUDMixin, ListView):
+    permission_required = 'cowork.view_tipoespacio'
     queryset = TipoEspacio.objects.annotate(total_espacios=Count('espacios'))
     template_name = 'cowork/lista_tipos_espacio.html'
 
 
 class TipoEspacioCreateView(FormularioCRUDMixin, CreateView):
+    permission_required = 'cowork.add_tipoespacio'
     model = TipoEspacio
     form_class = TipoEspacioForm
     success_url = reverse_lazy('listado_tipos_espacio')
@@ -914,6 +1013,7 @@ class TipoEspacioCreateView(FormularioCRUDMixin, CreateView):
 
 
 class TipoEspacioUpdateView(FormularioCRUDMixin, UpdateView):
+    permission_required = 'cowork.change_tipoespacio'
     model = TipoEspacio
     form_class = TipoEspacioForm
     success_url = reverse_lazy('listado_tipos_espacio')
@@ -922,12 +1022,14 @@ class TipoEspacioUpdateView(FormularioCRUDMixin, UpdateView):
 
 
 class TipoEspacioDetailView(GestionCRUDMixin, DetailView):
+    permission_required = 'cowork.view_tipoespacio'
     queryset = TipoEspacio.objects.annotate(total_espacios=Count('espacios'))
     template_name = 'cowork/detalle_tipo_espacio.html'
     context_object_name = 'tipo'
 
 
 class TipoEspacioDeleteView(EliminarCRUDMixin, DeleteView):
+    permission_required = 'cowork.delete_tipoespacio'
     model = TipoEspacio
     success_url = reverse_lazy('listado_tipos_espacio')
     titulo = 'Eliminar tipo de espacio'
@@ -951,10 +1053,12 @@ class EspaciosVisiblesMixin(GestionCRUDMixin):
 
 
 class EspacioListView(EspaciosVisiblesMixin, ListView):
+    permission_required = 'cowork.view_espacio'
     template_name = 'cowork/lista_espacios.html'
 
 
 class EspacioCreateView(FormularioCRUDMixin, CreateView):
+    permission_required = 'cowork.add_espacio'
     model = Espacio
     form_class = EspacioForm
     success_url = reverse_lazy('listado_espacios')
@@ -971,6 +1075,7 @@ class SalaCreateView(EspacioCreateView):
 
 
 class EspacioUpdateView(FormularioCRUDMixin, UpdateView):
+    permission_required = 'cowork.change_espacio'
     model = Espacio
     form_class = EspacioForm
     success_url = reverse_lazy('listado_espacios')
@@ -979,17 +1084,20 @@ class EspacioUpdateView(FormularioCRUDMixin, UpdateView):
 
 
 class EspacioDetailView(EspaciosVisiblesMixin, DetailView):
+    permission_required = 'cowork.view_espacio'
     template_name = 'cowork/detalle_espacio.html'
     context_object_name = 'espacio'
 
 
 class EspacioCambiarEstadoView(CambiarEstadoMixin, UpdateView):
+    permission_required = 'cowork.change_espacio'
     model = Espacio
     form_class = CambiarEstadoEspacioForm
     success_url = reverse_lazy('listado_espacios')
 
 
 class EspacioDeleteView(EliminarCRUDMixin, DeleteView):
+    permission_required = 'cowork.delete_espacio'
     model = Espacio
     success_url = reverse_lazy('listado_espacios')
     titulo = 'Eliminar espacio'
@@ -1008,6 +1116,7 @@ class ReservaCRUDMixin(GestionCRUDMixin):
 
 
 class ReservaListView(ReservaCRUDMixin, ListView):
+    permission_required = 'cowork.view_reserva'
     template_name = 'cowork/lista_reservas.html'
 
     def get_queryset(self):
@@ -1015,6 +1124,7 @@ class ReservaListView(ReservaCRUDMixin, ListView):
 
 
 class ReservaCreateView(FormularioCRUDMixin, CreateView):
+    permission_required = 'cowork.add_reserva'
     permiso = 'crear_reserva'
     model = Reserva
     form_class = ReservaForm
@@ -1025,6 +1135,7 @@ class ReservaCreateView(FormularioCRUDMixin, CreateView):
 
 
 class ReservaUpdateView(ReservaCRUDMixin, FormularioCRUDMixin, UpdateView):
+    permission_required = 'cowork.change_reserva'
     permiso = 'editar_reserva'
     form_class = ReservaForm
     formulario_con_actor = True
@@ -1040,6 +1151,7 @@ class ReservaUpdateView(ReservaCRUDMixin, FormularioCRUDMixin, UpdateView):
 
 
 class ReservaDetailView(ReservaCRUDMixin, DetailView):
+    permission_required = 'cowork.view_reserva'
     template_name = 'cowork/detalle_reserva.html'
     context_object_name = 'reserva'
 
@@ -1050,6 +1162,7 @@ class ReservaDetailView(ReservaCRUDMixin, DetailView):
 
 
 class ReservaDeleteView(ReservaCRUDMixin, EliminarCRUDMixin, DeleteView):
+    permission_required = 'cowork.delete_reserva'
     permiso = 'eliminar_reserva'
     success_url = reverse_lazy('listado_reservas')
     titulo = 'Eliminar reserva'
@@ -1061,6 +1174,7 @@ class ReservaDeleteView(ReservaCRUDMixin, EliminarCRUDMixin, DeleteView):
 
 
 class UsuarioListView(GestionCRUDMixin, ListView):
+    permission_required = 'cowork.view_usuario'
     permiso = 'gestionar_usuarios'
     queryset = Usuario.objects.select_related('cuenta').annotate(total_reservas=Count('reservas'))
     template_name = 'cowork/lista_usuarios.html'
@@ -1081,14 +1195,17 @@ class UsuarioFormularioMixin(FormularioCRUDMixin):
 
 
 class UsuarioCreateView(UsuarioFormularioMixin, CreateView):
+    permission_required = 'cowork.add_usuario'
     titulo = 'Crear usuario'
 
 
 class UsuarioUpdateView(UsuarioFormularioMixin, UpdateView):
+    permission_required = 'cowork.change_usuario'
     titulo = 'Editar usuario'
 
 
 class UsuarioDetailView(GestionCRUDMixin, DetailView):
+    permission_required = 'cowork.view_usuario'
     permiso = 'gestionar_usuarios'
     queryset = Usuario.objects.select_related('cuenta').annotate(total_reservas=Count('reservas'))
     template_name = 'cowork/detalle_usuario.html'
@@ -1096,6 +1213,7 @@ class UsuarioDetailView(GestionCRUDMixin, DetailView):
 
 
 class UsuarioCambiarEstadoView(CambiarEstadoMixin, UpdateView):
+    permission_required = 'cowork.change_usuario'
     permiso = 'gestionar_usuarios'
     model = Usuario
     form_class = CambiarEstadoUsuarioForm
@@ -1103,6 +1221,7 @@ class UsuarioCambiarEstadoView(CambiarEstadoMixin, UpdateView):
 
 
 class UsuarioDeleteView(EliminarCRUDMixin, DeleteView):
+    permission_required = 'cowork.delete_usuario'
     permiso = 'gestionar_usuarios'
     model = Usuario
     success_url = reverse_lazy('listado_usuarios')
@@ -1112,3 +1231,98 @@ class UsuarioDeleteView(EliminarCRUDMixin, DeleteView):
         'ni acciones registradas; en otro caso, deshabilítalo.'
     )
     mensaje = 'Usuario eliminado.'
+
+
+# Grupos y permisos de Django (auth.Group): CRUD con LoginRequiredMixin y PermissionRequiredMixin.
+
+
+class GrupoBaseMixin(GestionCRUDMixin):
+    """LoginRequiredMixin + PermissionRequiredMixin (vía GestionCRUDMixin) con model = Group."""
+
+    model = Group
+    permiso = 'gestionar_usuarios'
+    success_url = reverse_lazy('listado_grupos')
+
+    def get_queryset(self):
+        return Group.objects.annotate(
+            total_usuarios=Count('user', distinct=True), total_permisos=Count('permissions', distinct=True),
+        ).order_by('name')
+
+
+class ListadoGrupos(GrupoBaseMixin, ListView):
+    permission_required = 'auth.view_group'
+    template_name = 'cowork/grupo/lista_grupos.html'
+
+
+class DetalleGrupo(GrupoBaseMixin, DetailView):
+    permission_required = 'auth.view_group'
+    template_name = 'cowork/grupo/detalle_grupo.html'
+    context_object_name = 'grupo'
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            permisos=self.object.permissions.select_related('content_type').order_by('content_type__model', 'codename'),
+            usuarios=self.object.user_set.select_related('perfil_cowork').order_by('username'),
+            es_del_sistema=self.object.name in GRUPOS_DEL_SISTEMA,
+            **kwargs,
+        )
+
+
+class FormularioGrupoMixin(GrupoBaseMixin):
+    form_class = FormularioGrupo
+    template_name = 'cowork/grupo/formulario_grupo.html'
+    titulo = ''
+    mensaje = 'Grupo guardado.'
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), 'actor': self.actor}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(titulo=self.titulo, volver=self.success_url, **kwargs)
+
+    def form_valid(self, form):
+        respuesta = super().form_valid(form)  # FormularioGrupo.save() guarda permisos y usuarios.
+        self.registrar('guardó')
+        logger.info(
+            'Permisos: el grupo "%s" quedó con %s permisos y %s usuarios.', self.object.name,
+            self.object.permissions.count(), self.object.user_set.count(),
+        )
+        messages.success(self.request, self.mensaje)
+        return respuesta
+
+
+class CrearGrupo(FormularioGrupoMixin, CreateView):
+    permission_required = 'auth.add_group'
+    titulo = 'Crear grupo'
+
+
+class ActualizarGrupo(FormularioGrupoMixin, UpdateView):
+    permission_required = 'auth.change_group'
+    titulo = 'Editar grupo'
+
+
+class EliminarGrupo(GrupoBaseMixin, DeleteView):
+    permission_required = 'auth.delete_group'
+    template_name = 'cowork/grupo/eliminar_grupo.html'
+    context_object_name = 'grupo'
+
+    def form_valid(self, form):
+        if self.object.name in GRUPOS_DEL_SISTEMA:
+            messages.error(self.request, f'El grupo «{self.object.name}» es del sistema y no se puede eliminar.')
+            logger.warning('CRUD: se rechazó eliminar el grupo del sistema "%s".', self.object.name)
+            return redirect(self.success_url)
+        pk = self.object.pk
+        self.object.delete()
+        self.registrar('eliminó', pk)
+        messages.success(self.request, 'Grupo eliminado.')
+        return redirect(self.success_url)
+
+
+def error_403(request, exception=None):
+    """handler403: página de acceso denegado (PermissionRequiredMixin, permission_required, PermissionDenied)."""
+    motivo = str(exception) if exception and str(exception) else 'No tienes permiso para acceder a esta página.'
+    logger.warning(
+        'Permisos: acceso denegado a "%s" en %s %s: %s', request.user.get_username() or 'anónimo',
+        request.method, request.path, motivo,
+    )
+    return render(request, 'cowork/403.html', {'motivo': motivo}, status=403)

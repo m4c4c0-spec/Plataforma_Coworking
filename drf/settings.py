@@ -46,8 +46,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'rest_framework',
+    'drf_yasg',
     'django.contrib.staticfiles',
-	
 ]
 
 MIDDLEWARE = [
@@ -175,6 +175,25 @@ USE_I18N = True
 USE_TZ = True
 
 
+# Documentación de la API (drf-yasg)
+# https://drf-yasg.readthedocs.io/en/stable/settings.html
+
+SWAGGER_SETTINGS = {
+    # Swagger usa la misma sesión de Django que el sitio web.
+    'USE_SESSION_AUTH': True,
+    'LOGIN_URL': '/login/',
+    'LOGOUT_URL': '/logout/',
+    'SECURITY_DEFINITIONS': {},
+    'DEFAULT_MODEL_RENDERING': 'example',
+    'DOC_EXPANSION': 'none',
+    'DEFAULT_AUTO_SCHEMA_CLASS': 'cowork.swagger.EsquemaOperacionCowork',
+}
+
+REDOC_SETTINGS = {
+    'LAZY_RENDERING': True,
+}
+
+
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
@@ -213,8 +232,33 @@ LOGGING = {
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Sin EMAIL_HOST_USER en .env los correos se muestran en la consola del servidor.
+# Con las credenciales SMTP (por ejemplo, Gmail con una contraseña de aplicación) se envían de verdad.
+usuario_smtp = config('EMAIL_HOST_USER', default='')
+
+if usuario_smtp:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': config('EMAIL_HOST', default='smtp.gmail.com'),
+                'port': config('EMAIL_PORT', default=587, cast=int),
+                'username': usuario_smtp,
+                'password': config('EMAIL_HOST_PASSWORD'),
+                'use_tls': config('EMAIL_USE_TLS', default=True, cast=bool),
+                'timeout': 20,
+            },
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
+
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default=usuario_smtp or 'webmaster@localhost')
+
+# Contacto que muestran Swagger y ReDoc; `manage.py probar_contacto_api` le envía un correo de prueba.
+API_CONTACTO_NOMBRE = config('API_CONTACTO_NOMBRE', default='Marco Venegas Poveda')
+API_CONTACTO_CORREO = config('API_CONTACTO_CORREO', default='marco.venegas05@inacapmail.cl')

@@ -126,6 +126,17 @@
 
                 <div class="col-12 col-lg-4">
                     <aside class="side-stack">
+                        {% if sesion %}
+                        <section class="notice-card" aria-labelledby="sesion-title">
+                            <span class="notice-icon" aria-hidden="true">●</span>
+                            <div>
+                                <strong id="sesion-title">{{ sesion.mensaje_bienvenida|default:"Tu sesión" }}</strong>
+                                <p class="mb-1">Sesión iniciada{% if sesion.inicio %} a las {{ sesion.inicio|time:"H:i" }}{% endif %} como <strong>{{ user.get_username }}</strong>.</p>
+                                <p class="mb-1">Visitas a esta página en la sesión: <strong>{{ sesion.visitas }}</strong>.</p>
+                                <p class="mb-0">Expira a las <strong>{{ sesion.expira|time:"H:i" }}</strong> tras {{ sesion.minutos }} minutos sin actividad{% if sesion.cierra_con_navegador %} o al cerrar el navegador{% endif %}.</p>
+                            </div>
+                        </section>
+                        {% endif %}
                         <section class="progress-card" aria-labelledby="progress-title">
                             <span class="progress-label">Primeros pasos</span>
                             <h2 id="progress-title">Prepara tu experiencia</h2>
